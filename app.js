@@ -140,7 +140,7 @@ function legsGiorno(i){const T=tappe(i),out={};let prev=null;const h=hotelPrima(
 /* ---------- dati: programma + proposte approvate ---------- */
 let PIANO=[];
 function prepara(){V.giorni.sort((a,b)=>a.data<b.data?-1:1);V.giorni.forEach((g,i)=>{g.i=i;g.eventi.forEach((e,k)=>{e.id=`e${i}-${k}`;e.d=i;e.rid0=`ev-${g.data.replace(/-/g,'')}-${(e.ora||'0000').replace(':','')}-${slug(e.titolo)}`})})}
-function propDi(data){return Object.entries(PROP[data]||{}).map(([id,p])=>{const r=reaz(id,p.voti),x=p.idea&&IDX[p.idea];return{...p,id,data,d:V.giorni.findIndex(g=>g.data===data),nv:r.su.length,ng:r.giu.length,prop:true,wiki:x?x.wiki:p.wiki}}).sort((a,b)=>(b.nv-b.ng)-(a.nv-a.ng)||a.t-b.t)}
+function propDi(data){return Object.entries(PROP[data]||{}).map(([id,p])=>{const r=reaz(id,p.voti),x=p.idea&&IDX[p.idea],gg=p.lat==null?GEO[id]:null;return{...p,...(gg?{lat:gg.lat,lng:gg.lng,auto:1}:{}),id,data,d:V.giorni.findIndex(g=>g.data===data),nv:r.su.length,ng:r.giu.length,prop:true,wiki:x?x.wiki:p.wiki}}).sort((a,b)=>(b.nv-b.ng)-(a.nv-a.ng)||a.t-b.t)}
 function tappe(i){const t=(tappe.G||grezze()).filter(e=>e.d===i&&!e.nascosto).sort((a,b)=>(a.ora||'').localeCompare(b.ora||''));let n=0;t.forEach(e=>{e.n=e.lat!=null?++n:0});return t}
 function ricalcola(){tappe.G=grezze();PIANO=V.giorni.flatMap((g,i)=>tappe(i));tappe.G=null}
 const trova=id=>PIANO.find(e=>e.id===id)||Object.values(PROP).flatMap(o=>Object.entries(o)).map(([k,p])=>({...p,id:k})).find(p=>p.id===id);
@@ -150,7 +150,7 @@ async function avviaFB(){if(FB)return;propStato='carica';
  try{const B=`https://www.gstatic.com/firebasejs/${FBV}/`;const[A,Au,Db]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-database.js')]);
   const app=A.initializeApp(FCFG,'viaggio'),auth=Au.getAuth(app);await auth.authStateReady();if(!auth.currentUser)await Au.signInAnonymously(auth);
   const db=Db.getDatabase(app);FB={Db,db,uid:auth.currentUser.uid,ref:p=>Db.ref(db,`viaggi/${KEY}/${p}`)};
-  Db.onValue(FB.ref('proposte'),s=>{PROP=s.val()||{};propStato='ok';NLOAD.proposte=1;aggiorna()},e=>{propStato='errore';propErr=String(e&&e.code||e);aggiorna()});
+  Db.onValue(FB.ref('proposte'),s=>{PROP=s.val()||{};propStato='ok';NLOAD.proposte=1;aggiorna();arricchisci()},e=>{propStato='errore';propErr=String(e&&e.code||e);aggiorna()});
   for(const[n,set]of[['spese',v=>SPE=v],['cassa/cambio',v=>{CAMBIO=v&&v.valore?v:null;if(CAMBIO)store.set('bij:cambio',CAMBIO)}],['modifiche',v=>MOD=v],['liste',v=>LST=v],['spunte',v=>SPU=v],['visti',v=>VIS=v],['diario',v=>DIA=v]])Db.onValue(FB.ref(n),s=>{set(s.val()||{});NLOAD[n]=1;aggiorna()},()=>{});
   Db.onValue(FB.ref('reazioni'),s=>{const primo=!NLOAD.reazioni;RZ=s.val()||{};NLOAD.reazioni=1;notifCheck();if(primo)aggiorna();aggiornaRbar();if(CMID)commenti(CMID,true)},()=>{});
   Db.onValue(FB.ref('commenti'),s=>{const primo=!NLOAD.commenti;CM=s.val()||{};NLOAD.commenti=1;notifCheck();if(primo)aggiorna();aggiornaRbar();if(CMID)commenti(CMID,true)},()=>{});
@@ -197,6 +197,22 @@ function altBox(p,breve){const a=altDi(p);if(!a)return'';const nome=(FASCE.find(
  if(breve){const v=[...(a.guida?[a.guida.e?a.guida.e.titolo:a.guida.txt.replace(/^alternativa.*?\s(?:a|al|alla|allo|agli|alle|ai)\s+/i,'')]:[]),...a.prog.map(e=>e.titolo),...a.prop.map(o=>o.titolo)];
   return`<div class="altb"><b>In alternativa a</b> ${v.slice(0,2).map(esc).join(' · ')}${v.length>2?` e altre ${v.length-2}`:''}</div>`}
  return`<div class="altb"><b>In alternativa a</b><ul>${a.guida?`<li>${a.guida.e?st(a.guida.e):''}<span>${esc(a.guida.txt)}</span></li>`:''}${a.prog.map(e=>`<li>${st(e)}<span>nel programma, ${nome}</span></li>`).join('')}${a.prop.map(o=>`<li>${pr(o)}<span>altra proposta per ${({mattina:'la mattina',pomeriggio:'il pomeriggio',sera:'la sera'})[a.fa]} · ${o.nv} sì</span></li>`).join('')}</ul></div>`}
+/* proposte scritte a mano o con un link: le completiamo da soli (posizione, foto, tipo, link utili, giorni vicini) */
+let GEO=store.get('bij:geo',{});
+async function arricchisci(){if(arricchisci.on)return;arricchisci.on=1;let n=0;
+ for(const[g,o]of Object.entries(PROP))for(const[id,p]of Object.entries(o||{})){if(p.lat!=null||GEO[id]!==undefined)continue;
+  const c=coordDaLink(p.link)||await trovaPosto([p.titolo,p.luogo].filter(Boolean).join(' '))||(p.luogo?await trovaPosto(p.luogo):null)||await trovaPosto(p.titolo+' Tokyo');
+  if(!c&&!navigator.onLine)continue;GEO[id]=c||null;n++;if(c&&FB&&p.uid===FB.uid)salva(`proposte/${g}/${id}/lat`,c.lat).then(()=>salva(`proposte/${g}/${id}/lng`,c.lng)).catch(()=>{})}
+ store.set('bij:geo',GEO);arricchisci.on=0;if(n)aggiorna()}
+const TIPI_P=[[/disco|club|discoteca|nightclub|dj|rave/i,'notte','Discoteca'],[/bar|pub|izakaya|cocktail|birra|sake/i,'notte','Locale'],[/ramen|sushi|ristorante|tonkatsu|udon|soba|yakiniku|wagyu|cena|pranzo|gyoza|okonomi|tempura|kaiseki/i,'cibo','Mangiare'],[/tempio|santuario|shrine|temple|museo|museum|parco|park|castello|giardino/i,'visita','Da vedere'],[/karaoke|arcade|onsen|spa|tour|lezione|corso|esperienza/i,'esperienza','Esperienza'],[/negozio|shop|mercato|market|mall|store/i,'shopping','Shopping']];
+const tipoProp=p=>{const t=[p.titolo,p.luogo,p.nota,p.link].join(' ');const m=TIPI_P.find(([r])=>r.test(t));return m?{cat:m[1],nome:m[2]}:null};
+function linkProp(p){const L=[],l=p.link||'';if(l){const k=/instagram/.test(l)?'Instagram':/tiktok/.test(l)?'TikTok':/youtu/.test(l)?'Video':/goo\.gl|google\.[a-z.]+\/maps|maps\.app/.test(l)?'Google Maps (link)':/tabelog/.test(l)?'Tabelog':/tripadvisor/.test(l)?'Tripadvisor':'Sito';L.push([k,l])}
+ const q=encodeURIComponent([p.titolo,p.luogo||'Japan'].join(' '));L.push(['Recensioni',`https://www.google.com/maps/search/?api=1&query=${q}`],['Cerca sul web',`https://www.google.com/search?q=${q}`]);if(!/instagram/.test(l))L.push(['Video',`https://www.youtube.com/results?search_query=${q}`]);return L}
+function extraProp(p,pieno){const x=p.idea&&IDX[p.idea];if(x)return'';const T=tipoProp(p),G=p.lat!=null?giorniVicini(p).filter(z=>z.g.data!==p.data).slice(0,3):[];
+ return`<div class="pextra">${T?`<span class="badge" style="--k:${CATC[T.cat]||'#555'}">${esc(T.nome)}</span>`:''}${p.auto?'<small class="muted"> posizione trovata in automatico</small>':''}${p.lat==null?'<small class="neg"> posizione non trovata: aprite il link per vederla</small>':''}
+ <div class="plinks">${linkProp(p).map(([n,u])=>`<a class="chipc" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>
+ ${pieno?`<p class="muted">Orari e prezzi non sono nella proposta: controllateli dal link prima di andare.</p>`:''}${G.length?`<p class="igg">Vicino anche alle tappe di: ${G.map(z=>`<a href="#g${z.i+1}" style="--c:${col(z.i)}">G${z.i+1} · ${esc(corto(z.g.data))} · ${distTxt(z.d)}</a>`).join('')}</p>`:''}</div>`}
+const fotoProp=(p,w,cls)=>{const x=p.idea&&IDX[p.idea];return x?ph(x.img||x.wiki,w,cls,'',3,x.titolo):ph(p.wiki||'',w,cls,'',3,[p.titolo,p.luogo].filter(Boolean).join(' '))};
 function propActs(p){const mia=FB&&p.uid===FB.uid,f=(FASCE.find(x=>x[0]===p.fascia)||FASCE[0]),x=p.idea&&IDX[p.idea];
  return`<div class="acts">${x?`<button class="btn" data-idea="${esc(x.id)}">Scheda della guida</button>`:''}<a class="btn" href="${esc(gmap(p))}" target="_blank" rel="noopener">Google Maps</a>${p.lat!=null?`<button class="btn" data-showmap="${esc(p.id)}">Mappa</button>`:''}
  ${IO?`<span class="okrow"><input type="time" value="${esc(p.ora||f[2])}" aria-label="Orario" data-ora="${esc(p.id)}"><button class="btn ok" data-ok="${esc(p.data)}|${esc(p.id)}|1">Metti nel programma</button></span>`:''}${mia?`<button class="btn" data-del="${esc(p.data)}|${esc(p.id)}">Elimina</button>`:''}</div>`}
@@ -208,16 +224,16 @@ function incastro(t,data,ora){const i=V.giorni.findIndex(g=>g.data===data);if(i<
  const r=[prev?pezzo(prev,t,'Da',prev.titolo+' ('+prev.ora+')'):'',next?pezzo(t,next,'Poi verso',next.titolo+' ('+next.ora+')'):''].join('');
  return r||sov.length?`<div class="incastro"><small>Nella giornata del ${esc(corto(data))}, verso le ${esc(ora)}</small><ul>${r}</ul>${sov.length?`<p class="sov">Nello stesso orario c'è già: ${sov.map(e=>esc(e.titolo)+' ('+esc(e.ora)+')').join(', ')}.</p>`:''}</div>`:''}
 function propCard(p){const x=p.idea&&IDX[p.idea];
- return`<div class="prop" id="p-${esc(p.id)}" style="--p:${PCOL[p.autore]||'#666'}" data-propsheet="${esc(p.data)}|${esc(p.id)}">${x?ph(x.img||x.wiki,600,'class="pimg"','',3,x.titolo):''}<div class="ph-row">${avatar(p.autore,30)}<div><small>Proposta di ${esc(p.autore)}</small><b>${esc(p.titolo)}</b>${p.luogo?`<small>${esc(p.luogo)}</small>`:''}</div></div>
- ${altBox(p,true)}${x?`<p class="imeta"><span>${esc(x.orari)}</span><span>${esc(x.prezzo)}</span></p>${avvisoApertura(x,p.data)}`:''}${incastro(p,p.data,p.ora||(FASCE.find(f=>f[0]===p.fascia)||FASCE[1])[2])}${p.nota?`<p>${esc(p.nota)}</p>`:''}${p.lat!=null?staTxt(p):''}${rbar(p.id,p.voti,`${p.data}|${p.id}`)}
+ return`<div class="prop" id="p-${esc(p.id)}" style="--p:${PCOL[p.autore]||'#666'}" data-propsheet="${esc(p.data)}|${esc(p.id)}">${fotoProp(p,600,'class="pimg"')}<div class="ph-row">${avatar(p.autore,30)}<div><small>Proposta di ${esc(p.autore)}</small><b>${esc(p.titolo)}</b>${p.luogo?`<small>${esc(p.luogo)}</small>`:''}</div></div>
+ ${altBox(p,true)}${x?`<p class="imeta"><span>${esc(x.orari)}</span><span>${esc(x.prezzo)}</span></p>${avvisoApertura(x,p.data)}`:extraProp(p)}${incastro(p,p.data,p.ora||(FASCE.find(f=>f[0]===p.fascia)||FASCE[1])[2])}${p.nota?`<p>${esc(p.nota)}</p>`:''}${p.lat!=null?staTxt(p):''}${rbar(p.id,p.voti,`${p.data}|${p.id}`)}
  ${propActs(p)}</div>`}
 /* scheda completa di una proposta, aperta toccandola ovunque */
 function apriProp(data,id){const p=propDi(data).find(o=>o.id===id);if(!p){toast('Proposta non trovata');return}segnaVisto(id);const x=p.idea&&IDX[p.idea],s=$('#sheet'),box=s.querySelector('.sheet'),fa=(FASCE.find(f=>f[0]===(p.fascia||fasciaDi(p.ora)))||FASCE[0])[1];
  CMID=p.id;s.classList.add('on');
- box.innerHTML=`<div class="psheet" style="--p:${PCOL[p.autore]||'#666'}">${x?`<div class="ph">${ph(x.img||x.wiki,800,'','',3,x.titolo)}</div>`:''}
+ box.innerHTML=`<div class="psheet" style="--p:${PCOL[p.autore]||'#666'}"><div class="ph">${fotoProp(p,800,'')}</div>
  <div class="by">${avatar(p.autore,22)} Proposta di ${esc(p.autore)} · giorno ${p.d+1}, ${esc(corto(p.data))} · ${esc(fa.toLowerCase())}${p.ora?' alle '+esc(p.ora):''}${p.ok?' · nel programma':''}</div>
  <h2>${esc(p.titolo)}</h2>${p.luogo?`<p class="iz">${esc(p.luogo)}</p>`:''}${altBox(p)}
- ${x?`<dl class="igrid pgrid"><div><dt>Orari</dt><dd>${esc(x.orari)}</dd></div><div><dt>Prezzo</dt><dd>${esc(x.prezzo)}</dd></div>${x.durata?`<div><dt>Durata</dt><dd>${esc(x.durata)}</dd></div>`:''}${x.zona?`<div><dt>Zona</dt><dd>${esc(x.zona)}</dd></div>`:''}</dl>${avvisoApertura(x,p.data)}<p>${esc(x.sintesi)}</p>${x.consiglio?`<div class="itip"><b>Consiglio:</b> ${esc(x.consiglio)}</div>`:''}`:''}
+ ${x?`<dl class="igrid pgrid"><div><dt>Orari</dt><dd>${esc(x.orari)}</dd></div><div><dt>Prezzo</dt><dd>${esc(x.prezzo)}</dd></div>${x.durata?`<div><dt>Durata</dt><dd>${esc(x.durata)}</dd></div>`:''}${x.zona?`<div><dt>Zona</dt><dd>${esc(x.zona)}</dd></div>`:''}</dl>${avvisoApertura(x,p.data)}<p>${esc(x.sintesi)}</p>${x.consiglio?`<div class="itip"><b>Consiglio:</b> ${esc(x.consiglio)}</div>`:''}`:extraProp(p,true)}${incastro(p,p.data,p.ora||(FASCE.find(f=>f[0]===p.fascia)||FASCE[1])[2])}
  ${p.nota?`<p class="pnota">${esc(p.nota)}</p>`:''}${p.lat!=null?staTxt(p):''}${rbar(p.id,p.voti,`${p.data}|${p.id}`)}${propActs(p)}
  <h3 class="isec">Commenti</h3><div class="coml" data-id="${esc(p.id)}">${listaCom(p.id)}</div>${formCom(p.id)}<div class="acts"><a class="btn" href="#g${p.d+1}" data-goto="p-${esc(p.id)}" data-chiudi>Vai al giorno ${p.d+1}</a><button class="btn" data-chiudi>Chiudi</button></div></div>`;
  riempiFoto(box);box.scrollTop=0;s.scrollTop=0}
@@ -1052,7 +1068,7 @@ $('#view').addEventListener('change',async e=>{const i=e.target;
  OV.forEach(q=>{const o=$(q);if(o)obs.observe(o,{attributes:true,attributeFilter:['class']})});
  addEventListener('popstate',()=>{const aperto=[...OV].reverse().find(q=>$(q)&&$(q).classList.contains('on'));if(aperto){daBack=true;chiudi(aperto)}});
 })();
-if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar};
+if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar,setProp(o){PROP=o;aggiorna()}};
 addEventListener('hashchange',route);addEventListener('resize',()=>map&&map.resize());
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').classList.remove('on');CMID=null;$('#login').classList.remove('on')}});
 
