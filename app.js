@@ -1016,6 +1016,17 @@ $('#view').addEventListener('change',async e=>{const i=e.target;
  if(i.dataset.lfatto!=null){if(!IO){accesso();i.checked=!i.checked;return}try{await salva(`liste/${i.dataset.lfatto}/fatto`,i.checked)}catch(err){toast('Non salvato')}return}
  if(i.dataset.sfatto!=null){if(!IO){accesso();i.checked=!i.checked;return}const k=i.dataset.sfatto;try{await salva('spunte/'+k,{...(SPU[k]||{}),fatto:i.checked,autore:IO,t:Date.now()})}catch(err){toast('Non salvato')}return}
  if(!i.dataset.k)return;const ck=store.get('bij:'+i.dataset.k,{});ck[i.dataset.i]=i.checked;store.set('bij:'+i.dataset.k,ck)});
+/* tasto indietro del telefono: chiude la finestra aperta (schede, notifiche, accesso, menu Vista) invece di uscire */
+(()=>{const OV=['#sheet','#login','#lpanel'],chiudi=sel=>{const o=$(sel);if(!o||!o.classList.contains('on'))return;o.classList.remove('on');
+  if(sel==='#sheet'){CMID=null;aggiorna()}if(sel==='#lpanel')$('#blayers').classList.remove('on')};
+ let mio=0,daBack=false;
+ const obs=new MutationObserver(()=>{const n=OV.filter(q=>$(q)&&$(q).classList.contains('on')).length;
+  if(n>mio){history.pushState({ov:Date.now()},'',location.href)}
+  else if(n<mio&&!daBack&&history.state&&history.state.ov)history.back();
+  mio=n;daBack=false});
+ OV.forEach(q=>{const o=$(q);if(o)obs.observe(o,{attributes:true,attributeFilter:['class']})});
+ addEventListener('popstate',()=>{const aperto=[...OV].reverse().find(q=>$(q)&&$(q).classList.contains('on'));if(aperto){daBack=true;chiudi(aperto)}});
+})();
 if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar};
 addEventListener('hashchange',route);addEventListener('resize',()=>map&&map.resize());
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').classList.remove('on');CMID=null;$('#login').classList.remove('on')}});
