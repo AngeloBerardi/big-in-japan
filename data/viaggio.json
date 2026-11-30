@@ -99,7 +99,11 @@
      "lng": 139.6935903,
      "note": "Check-in dalle 14:00, check-out entro le 11:00. Standard Double, 2 adulti, colazione non inclusa. Già pagato; cancellazione gratuita fino al 27 dicembre. Tel. +81 3 3343 3111.",
      "costo": 185800,
-     "wiki": "Nishi-Shinjuku"
+     "wiki": "Nishi-Shinjuku",
+     "ja": {
+      "nome": "新宿ワシントンホテル ANNEX（別館）",
+      "indirizzo": "東京都新宿区西新宿3-3-15"
+     }
     },
     {
      "ora": "17:30",
@@ -463,7 +467,11 @@
      "note": "Da decidere con i pollici sulle alternative: saluto dell'imperatore la mattina e Yokohama il pomeriggio, oppure Kamakura o il lago Kawaguchi con il Fuji. Hakone è sconsigliato: il 2 e 3 gennaio c'è la staffetta Hakone Ekiden."
     }
    ],
-   "cover": "Kamakura"
+   "cover": "Kamakura",
+   "decidere": {
+    "entro": "2026-12-15",
+    "cosa": "la meta della gita fuori Tokyo"
+   }
   },
   {
    "data": "2027-01-03",
@@ -500,7 +508,11 @@
      "lat": 35.6862861,
      "lng": 139.6935903,
      "note": "Entro le 11:00.",
-     "wiki": "Nishi-Shinjuku"
+     "wiki": "Nishi-Shinjuku",
+     "ja": {
+      "nome": "新宿ワシントンホテル ANNEX（別館）",
+      "indirizzo": "東京都新宿区西新宿3-3-15"
+     }
     },
     {
      "ora": "10:30",
@@ -527,7 +539,11 @@
      "lng": 135.7576,
      "note": "Davanti all'uscita centrale della stazione. Si lasciano le valigie, check-in dalle 15:00. Doppia con divano letto, 3 adulti, senza colazione. Cancellazione gratuita fino al 1° gennaio. Tel. +81 75 343 5300.",
      "costo": 15820,
-     "wiki": "Kyoto Tower"
+     "wiki": "Kyoto Tower",
+     "ja": {
+      "nome": "京都新阪急ホテル",
+      "indirizzo": "京都府京都市下京区塩小路通 JR京都駅正面"
+     }
     },
     {
      "ora": "14:30",
@@ -589,7 +605,11 @@
      "lat": 34.98732,
      "lng": 135.7576,
      "note": "Entro le 11:00.",
-     "wiki": "Kyoto Tower"
+     "wiki": "Kyoto Tower",
+     "ja": {
+      "nome": "京都新阪急ホテル",
+      "indirizzo": "京都府京都市下京区塩小路通 JR京都駅正面"
+     }
     },
     {
      "ora": "14:15",
@@ -625,7 +645,11 @@
      "costo": 854,
      "valuta": "EUR",
      "wiki": "Ryokan (Japanese inn)",
-     "note": "Japanese-Style Suite Honami con bagno termale all'aperto e pediluvio, 4 adulti, colazione inclusa. Check-in 15:00–19:00, check-out entro le 11:00. Cancellazione gratuita fino al 27 dicembre. Tel. +81 771 22 0394. Il ryokan più antico di Yunohana, con il cancello col tetto di paglia: qui hanno dormito anche John Lennon e Yoko Ono. Il bagno all'aperto delle donne è scavato in un ciliegio di mille anni; c'è una biblioteca con il camino e un wine bar."
+     "note": "Japanese-Style Suite Honami con bagno termale all'aperto e pediluvio, 4 adulti, colazione inclusa. Check-in 15:00–19:00, check-out entro le 11:00. Cancellazione gratuita fino al 27 dicembre. Tel. +81 771 22 0394. Il ryokan più antico di Yunohana, con il cancello col tetto di paglia: qui hanno dormito anche John Lennon e Yoko Ono. Il bagno all'aperto delle donne è scavato in un ciliegio di mille anni; c'è una biblioteca con il camino e un wine bar.",
+     "ja": {
+      "nome": "すみや亀峰菴（湯の花温泉）",
+      "indirizzo": "京都府亀岡市稗田野町柿花宮ノ奥25"
+     }
     },
     {
      "ora": "18:30",
@@ -685,7 +709,11 @@
      "lng": 135.75452,
      "note": "Tripla superior, 3 notti, colazione inclusa. Il totale si paga al check-in. Cancellazione gratuita fino al 3 gennaio. Tel. +81 75 283 3939.",
      "costo": 37800,
-     "wiki": "Shijō Street"
+     "wiki": "Shijō Street",
+     "ja": {
+      "nome": "ホテルマイステイズ京都四条",
+      "indirizzo": "京都府京都市下京区四条通油小路東入ル傘鉾町52"
+     }
     },
     {
      "ora": "16:00",
@@ -895,7 +923,11 @@
      "lat": 35.00382,
      "lng": 135.75452,
      "note": "Entro le 11:00.",
-     "wiki": "Shijō Street"
+     "wiki": "Shijō Street",
+     "ja": {
+      "nome": "ホテルマイステイズ京都四条",
+      "indirizzo": "京都府京都市下京区四条通油小路東入ル傘鉾町52"
+     }
     },
     {
      "ora": "11:00",
@@ -922,7 +954,11 @@
      "lng": 139.76917,
      "note": "Check-in dalle 15:00, si lasciano prima le valigie. Loft Twin, 3 adulti, senza colazione. Cancellazione gratuita fino al 6 gennaio. Tel. +81 3 3544 6811.",
      "costo": 30302,
-     "wiki": "Ginza"
+     "wiki": "Ginza",
+     "ja": {
+      "nome": "ザ・スクエアホテル銀座",
+      "indirizzo": "東京都中央区銀座2-11-6"
+     }
     },
     {
      "ora": "15:00",
@@ -964,7 +1000,11 @@
      "luogo": "the square hotel GINZA",
      "lat": 35.67227,
      "lng": 139.76917,
-     "wiki": "Ginza"
+     "wiki": "Ginza",
+     "ja": {
+      "nome": "ザ・スクエアホテル銀座",
+      "indirizzo": "東京都中央区銀座2-11-6"
+     }
     },
     {
      "ora": "10:00",
