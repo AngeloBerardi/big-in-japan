@@ -9,7 +9,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>/* carattere scelto nelle impostazioni (Info → Carattere): si carica solo quello */
+(function(){var F={viaggio:'Zen+Maru+Gothic:wght@500;700&family=Nunito:wght@400;500;600;700',classico:'Zen+Kaku+Gothic+New:wght@500&family=Inter:wght@400;500;600',stazione:'Barlow+Semi+Condensed:wght@500;600&family=Barlow:wght@400;500;600',diario:'Shippori+Mincho:wght@500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600'},f;try{f=JSON.parse(localStorage.getItem('bij:font'))}catch(e){}if(!F[f])f='viaggio';document.documentElement.dataset.font=f;document.write('<link id="fontlink" href="https://fonts.googleapis.com/css2?family='+F[f]+'&display=swap" rel="stylesheet">');window.CARATTERI=F})();</script>
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
 <style>/* unslop (metodo di Damir Sokolovsky, @heydamir, CC BY 4.0)
    PRODOTTO: compagno di viaggio per sei amici in Giappone: programma giorno per giorno, mappa, proposte, spese
@@ -18,7 +19,10 @@
    MOMENTI: le foto dei luoghi (copertine e schede) e la mappa con i colori delle giornate
    FIRMA: il colore della giornata, usato solo per il numero della tappa, l'etichetta del giorno e le linee sulla mappa
    SISTEMA: neutri caldi, tre ruoli di testo, pesi 400–600, griglia di 4px, raggi 6/10/14/20 */
-:root{--bg:#fcfbf8;--card:#fff;--ink:#1f1b16;--sec:#4f483f;--muted:#6e665b;--soft:#f2efe9;--line:rgba(31,27,22,.1);--line-2:rgba(31,27,22,.2);--ver:#c73a24;--ok:#1f7a45;--ok-bg:#eaf4ee;--ok-line:#b8dcc6;--no:var(--no);--no-bg:#fbecea;--no-line:#efbcb4;--warn:var(--warn);--warn-bg:#fbf3e0;--glass:rgba(252,251,248,.94);--sh:0 8px 24px rgba(31,27,22,.08);--sh-s:0 1px 3px rgba(31,27,22,.14);--disp:"Zen Kaku Gothic New",Inter,system-ui,sans-serif;--ui:Inter,system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
+:root{--bg:#fcfbf8;--card:#fff;--ink:#1f1b16;--sec:#4f483f;--muted:#6e665b;--soft:#f2efe9;--line:rgba(31,27,22,.1);--line-2:rgba(31,27,22,.2);--ver:#c73a24;--ok:#1f7a45;--ok-bg:#eaf4ee;--ok-line:#b8dcc6;--no:var(--no);--no-bg:#fbecea;--no-line:#efbcb4;--warn:var(--warn);--warn-bg:#fbf3e0;--glass:rgba(252,251,248,.94);--sh:0 8px 24px rgba(31,27,22,.08);--sh-s:0 1px 3px rgba(31,27,22,.14);--disp:"Zen Maru Gothic","Zen Kaku Gothic New",system-ui,sans-serif;--ui:Nunito,system-ui,sans-serif;--ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
+:root[data-font=classico]{--disp:"Zen Kaku Gothic New",Inter,system-ui,sans-serif;--ui:Inter,system-ui,sans-serif}
+:root[data-font=stazione]{--disp:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;--ui:Barlow,system-ui,sans-serif}
+:root[data-font=diario]{--disp:"Shippori Mincho",Georgia,serif;--ui:Literata,Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -262,7 +266,7 @@ textarea{min-height:70px;resize:vertical}
 .icard{flex:0 0 min(78%,300px);scroll-snap-align:start;border:1px solid var(--line);border-top:4px solid var(--k);border-radius:16px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
 .icard .ph{height:128px;background:var(--soft)}
 .sech{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.sech small{font-family:var(--body,inherit);font-size:14px;font-weight:600;color:var(--muted);margin-left:4px}.sech a{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
-.pcard{cursor:pointer;border-top-width:1px}.pwhen{margin:0;font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}.pwhen::first-letter{text-transform:uppercase}.pcard h4{margin-top:4px}.pcard .iz.pby{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcard .rbar{margin-top:auto;padding-top:10px}
+.pcard{cursor:pointer;border-top-width:1px}.pwhen{margin:0;font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}.pcard h4{margin-top:4px}.pcard .iz.pby{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcard .rbar{margin-top:auto;padding-top:10px}
 .porain{font:inherit;font-size:13px;color:var(--ink);font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 8px;min-height:28px;background:var(--bg);width:auto;min-width:0;flex:none;margin:0}
 .pquando{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:2px 0 6px}
 .ibd{padding:10px 12px 12px;display:flex;flex-direction:column;flex:1}
@@ -451,12 +455,14 @@ body.fujimode .mpanel,body.fujimode .mtop,body.fujimode .near,body.fujimode .lay
 @keyframes rdp{50%{transform:scale(1.35)}}@media(prefers-reduced-motion:reduce){.rdot{animation:none}}
 .incastro{background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}.incastro ul{margin:4px 0 0;padding-left:18px}.incastro .sov{color:#8a5a00;margin:4px 0 0}.pv{margin:6px 0 0;font-size:13px}
 .pextra{margin:6px 0}.plinks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.plinks .chipc{text-decoration:none;color:inherit}
-.ph.noimg{display:grid;place-items:center}.nemo{font-size:52px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
+.ph.noimg{display:grid;place-items:center;background:color-mix(in srgb,var(--k,#7b45c4) 10%,var(--soft))}.nemo{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--bg);color:var(--k,#7b45c4);box-shadow:var(--sh-s)}
 .psub{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 10px;scrollbar-width:none}.psub button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;font-weight:600;font-size:13px;white-space:nowrap}.psub [aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 details.altro{display:inline-block}details.altro summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;background:var(--bg)}details.altro summary::-webkit-details-marker{display:none}details.altro[open] summary{background:var(--soft)}details.altro .acts{margin-top:8px}
 .quorum{font-size:13px;background:var(--soft);border-radius:10px;padding:7px 10px;margin:6px 0}.quorum span{color:var(--muted)}.quorum.pronta{background:#e8f6ee;color:#16683a}
 .todo{display:grid;gap:8px;margin:0 0 12px}.todo a{display:block;background:#fdecea;color:#8c1d14;border-radius:12px;padding:10px 12px;text-decoration:none;font-size:14px}.todo a b{font-size:17px}
 .sond{border:2px solid var(--c,#c23);border-radius:14px;padding:10px 12px;margin:10px 0}.sond ol{margin:6px 0;padding-left:20px}.sond small{color:var(--muted)}
+.meteo .ic{vertical-align:-3px;margin-right:2px}.quorum .ic,.sond .ic{vertical-align:-2px}
+.fonti{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fonti button{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;text-align:left;color:var(--ink);cursor:pointer}.fonti button[aria-pressed=true]{border:2px solid var(--ink);padding:9px 11px}.fonti b{display:block;font-size:19px;font-weight:500;line-height:1.2}.fonti small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .meteo{display:inline-block;background:var(--soft);border-radius:99px;padding:5px 12px;font-size:13.5px;margin:4px 0 8px}
 .oggi{background:var(--ink);color:#fff;border-radius:16px;padding:14px;margin:0 0 14px}.oggi h3{margin:6px 0 2px;font-size:19px}.oggi small,.oggi p{color:#d9dbe0}.oggi .meteo{background:rgba(255,255,255,.12);color:#fff}.oggi .btn{background:#fff;color:var(--ink)}.oggi .btn.pri{background:#12a150;color:#fff}.oggi .leg{background:rgba(255,255,255,.08);color:#fff}.oggi .leg a{color:#9fe3bd}
 .taxi{text-align:center;padding:10px 4px}.taxi .tj{font-size:34px;font-weight:800;line-height:1.25;margin:10px 0}.taxi .ta{font-size:22px;line-height:1.4;margin:6px 0 12px}.taxi .tp{font-size:24px;font-weight:700;background:#fff6e0;border-radius:12px;padding:10px;margin:8px 0}
