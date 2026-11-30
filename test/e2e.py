@@ -29,7 +29,7 @@ async def main():
             ck('Nella giornata' in t, 'proposta: come si incastra nella giornata')
             await pg.click('.prop', position={'x': 20, 'y': 200}); await pg.wait_for_timeout(400)
             ck(await pg.evaluate("document.querySelector('#sheet').classList.contains('on')"), 'scheda della proposta si apre')
-            ck(await pg.locator('#sheet .porario input[type=time]').count() == 1, 'scheda della proposta: orario modificabile')
+            ck(await pg.locator('#sheet .porain').count() == 1, 'scheda della proposta: orario modificabile')
             await pg.go_back(); await pg.wait_for_timeout(300)
             ck(not await pg.evaluate("document.querySelector('#sheet').classList.contains('on')") and (await pg.evaluate('location.hash')) == '#g4', 'indietro chiude la scheda e resta sul giorno')
             await pg.goto(U + '#g3'); await pg.wait_for_timeout(600)

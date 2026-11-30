@@ -192,11 +192,31 @@ function avvisoApertura(x,d){const c=chiusoIl(x,d);if(c){const alt=x.giorni.filt
  return daVerificare(x,d)?`<div class="averif">Orari di fine anno da verificare sul sito prima di andarci.</div>`:''}
 /* a cosa fa concorrenza una proposta: alternativa dichiarata dalla guida, tappe del programma e altre proposte nella stessa fascia */
 const norm=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+/* durata stimata, in minuti */
+function durDa(t){if(!t)return null;t=String(t).toLowerCase();if(/mezza giornata/.test(t))return 240;if(/giornata/.test(t))return 480;if(/serata/.test(t))return 180;if(/notte/.test(t))return 300;
+ const parti=t.split(/[–-]/),ore=/\bh\b|or[ae]/.test(t),val=x=>{let m=x.match(/(\d+(?:[.,]\d+)?)\s*h(?:\s*(\d+))?/);if(m)return parseFloat(m[1].replace(',','.'))*60+(+m[2]||0);m=x.match(/(\d+)\s*min/);if(m)return+m[1];m=x.match(/(\d+(?:[.,]\d+)?)/);return m?parseFloat(m[1].replace(',','.'))*(ore?60:1):null};
+ const v=parti.map(val).filter(x=>x>0);if(!v.length)return null;return Math.round(v.reduce((a,b)=>a+b,0)/v.length)+(/coda|attesa|controlli/.test(t)?20:0)}
+const DUR_CAT={cibo:75,notte:180,visita:90,esperienza:120,shopping:90,evento:120,partita:180,gita:360},DUR_TIPO={pasto:75,visita:90,attivita:120,evento:150};
+function durProp(p){const x=p.idea&&IDX[p.idea];if(x){const d=durDa(x.durata);if(d)return d;if(DUR_CAT[x.cat])return DUR_CAT[x.cat]}const T=tipoProp(p);return T&&DUR_CAT[T.cat]||90}
+/* alternative: le tappe e le proposte che si sovrappongono davvero nel tempo, stimando durate e tempi morti */
+const FINESTRE={mattina:[8*60,12*60],pomeriggio:[12*60,18*60],sera:[18*60,24*60]};
 function altDi(p){if(p.ok)return null;const x=p.idea&&IDX[p.idea],fa=p.fascia||fasciaDi(p.ora)||'mattina',T=p.d>=0?tappe(p.d).filter(e=>!e.prop&&!e.partenza):[];
  let guida=null;if(x&&x.alt){const tgt=norm(x.alt.replace(/^alternativa.*?\s(?:a|al|alla|allo|agli|alle|ai)\s+/i,'')).split(/\s+e\s+|,/)[0].trim();guida={txt:x.alt,e:tgt.length>3?T.find(e=>norm(e.titolo).includes(tgt)||tgt.includes(norm(e.titolo))):null}}
- const cibo=x?x.cat==='cibo':/pranzo|cena|colazione|ramen|sushi|izakaya/i.test(p.titolo),mm=o=>o?+o.slice(0,2)*60+ +o.slice(3,5):null,po=mm(p.ora);
- const prog=T.filter(e=>(po!=null&&e.ora?Math.abs(mm(e.ora)-po)<=90:fasciaDi(e.ora)===fa)&&!['trasferimento','treno','bus','volo','hotel','nota'].includes(e.tipo)&&(e.tipo==='pasto'||/^(pranzo|cena|colazione)/i.test(e.titolo))===cibo&&(!guida||guida.e!==e));
- const prop=propDi(p.data).filter(o=>o.id!==p.id&&!o.ok&&(o.fascia||fasciaDi(o.ora)||'mattina')===fa);
+ const mm=o=>o&&/^\d\d:\d\d/.test(o)?+o.slice(0,2)*60+ +o.slice(3,5):null,M=15; // margine per spostarsi
+ const iv=e=>{const a=mm(e.ora);if(a==null)return null;let b=mm(e.fine);if(b==null||b<=a)b=a+(DUR_TIPO[e.tipo]||90);return[a,b]};
+ const fisse=T.filter(e=>!['trasferimento','treno','bus','volo','hotel','nota'].includes(e.tipo)&&(!guida||guida.e!==e)).map(e=>({e,i:iv(e)})).filter(o=>o.i);
+ const tocca=(a,b)=>a[0]<b[1]+M&&b[0]<a[1]+M,dp=durProp(p),W=FINESTRE[fa]||FINESTRE.mattina;
+ // spazi liberi nella fascia, tolti gli intervalli occupati
+ const liberi=occ=>{let g=[W.slice()];occ.forEach(([a,b])=>{g=g.flatMap(([s,t])=>a-M>=t||b+M<=s?[[s,t]]:[[s,Math.max(s,a-M)],[Math.min(t,b+M),t]].filter(([u,v])=>v-u>0))});return g};
+ const ci=(gaps,d)=>gaps.some(([a,b])=>b-a>=d);
+ const p0=mm(p.ora),pi=p0!=null?[p0,p0+dp]:null;
+ const prog=(pi?fisse.filter(o=>tocca(pi,o.i)):ci(liberi(fisse.map(o=>o.i)),dp)?[]:fisse.filter(o=>tocca(W,o.i))).map(o=>o.e);
+ const occP=pi?[pi]:[],base=fisse.map(o=>o.i);
+ const prop=propDi(p.data).filter(o=>{if(o.id===p.id||o.ok)return false;const fo=o.fascia||fasciaDi(o.ora)||'mattina',o0=mm(o.ora),dO=durProp(o),oi=o0!=null?[o0,o0+dO]:null;
+  if(pi&&oi)return tocca(pi,oi);if(fo!==fa)return false;
+  if(pi)return!ci(liberi([...base,pi]),dO);       // io ho un orario, l'altra no: ci sta ancora?
+  if(oi)return!ci(liberi([...base,oi]),dp);        // l'altra ha un orario, io no
+  const g=liberi(base);return!(g.some(([a,b])=>b-a>=dp+dO+M)||g.some(([a,b],k)=>b-a>=dp&&g.some(([c,d],h)=>h!==k&&d-c>=dO)))});
  return guida||prog.length||prop.length?{guida,prog,prop,fa}:null}
 function altBox(p,breve){const a=altDi(p);if(!a)return'';const nome=(FASCE.find(f=>f[0]===a.fa)||FASCE[0])[1].toLowerCase(),g=`#g${p.d+1}`;
  const st=e=>`<a href="${g}" data-goto="${esc(e.id)}"><b>${esc(e.ora||'')}</b> ${esc(e.titolo)}</a>`,pr=o=>`<button class="lnk2" data-propsheet="${esc(o.data)}|${esc(o.id)}">${avatar(o.autore,16)} ${esc(o.titolo)}</button>`;
@@ -234,14 +254,14 @@ function propCard(p){const x=p.idea&&IDX[p.idea];
  ${altBox(p,true)}${x?`<p class="imeta"><span>${esc(x.orari)}</span><span>${esc(x.prezzo)}</span></p>${avvisoApertura(x,p.data)}`:extraProp(p)}${incastro(p,p.data,p.ora||(FASCE.find(f=>f[0]===p.fascia)||FASCE[1])[2])}${quorum(p)}${p.nota?`<p>${esc(p.nota)}</p>`:''}${p.lat!=null?staTxt(p):''}${rbar(p.id,p.voti,`${p.data}|${p.id}`)}
  ${propActs(p)}</div>`}
 /* proposta in formato scheda piccola, per le righe a scorrimento */
-function propMini(p){const r=reaz(p.id,p.voti),mio=IO&&!r.su.includes(IO)&&!r.giu.includes(IO),fa=(FASCE.find(f=>f[0]===(p.fascia||fasciaDi(p.ora)))||FASCE[0])[1];
- return`<article class="icard pcard" style="--k:${PCOL[p.autore]||'#666'}" data-propsheet="${esc(p.data)}|${esc(p.id)}">${fotoProp(p,420,'')}<div class="ibd"><div><span class="ibadge">Giorno ${p.d+1} · ${esc(corto(p.data))} · ${esc(fa.toLowerCase())}${p.ora?' '+esc(p.ora):''}</span>${mio?'<span class="itop">Da votare</span>':''}${nuovo(p.id,p)?'<i class="rdot" aria-label="Novità"></i>':''}</div><h4>${esc(p.titolo)}</h4><p class="iz pby">${avatar(p.autore,20)} ${esc(p.autore)}${p.luogo?' · '+esc(p.luogo):''}</p>${p.nota?`<p class="isin">${esc(p.nota)}</p>`:''}${rbar(p.id,p.voti,`${p.data}|${p.id}`)}<div class="acts"><button class="btn pri" data-propsheet="${esc(p.data)}|${esc(p.id)}">Apri</button><a class="btn" href="#g${p.d+1}">Giorno ${p.d+1}</a></div></div></article>`}
+function propMini(p){const fa=(FASCE.find(f=>f[0]===(p.fascia||fasciaDi(p.ora)))||FASCE[0])[1];
+ return`<article class="icard pcard" style="--k:${PCOL[p.autore]||'#666'}" data-propsheet="${esc(p.data)}|${esc(p.id)}">${fotoProp(p,420,'')}<div class="ibd"><p class="pwhen">${esc(fmt(p.data,{weekday:'short',day:'numeric',month:'short'}))} · ${esc(p.ora||fa.toLowerCase())}${nuovo(p.id,p)?'<i class="rdot" aria-label="Novità"></i>':''}</p><h4>${esc(p.titolo)}</h4><p class="iz pby">${avatar(p.autore,20)} ${esc(p.autore)}${p.luogo?' · '+esc(p.luogo):''}</p>${rbar(p.id,p.voti,`${p.data}|${p.id}`)}</div></article>`}
 /* scheda completa di una proposta, aperta toccandola ovunque */
 function apriProp(data,id){const p=propDi(data).find(o=>o.id===id);if(!p){toast('Proposta non trovata');return}segnaVisto(id);const x=p.idea&&IDX[p.idea],s=$('#sheet'),box=s.querySelector('.sheet'),fa=(FASCE.find(f=>f[0]===(p.fascia||fasciaDi(p.ora)))||FASCE[0])[1];
  CMID=p.id;s.classList.add('on');
  box.innerHTML=`<div class="psheet" style="--p:${PCOL[p.autore]||'#666'}"><div class="ph">${fotoProp(p,800,'')}</div>
- <div class="by">${avatar(p.autore,22)} Proposta di ${esc(p.autore)} · giorno ${p.d+1}, ${esc(corto(p.data))} · <span class="porat">${esc(fa.toLowerCase())}${p.ora?' alle '+esc(p.ora):''}</span>${p.ok?' · nel programma':''}</div>
- ${IO?`<div class="porario"><label for="pora-in">Orario</label><input id="pora-in" type="time" value="${esc(p.ora||(FASCE.find(f=>f[0]===p.fascia)||FASCE[0])[2])}" data-poraval="${esc(p.data)}|${esc(p.id)}"><button class="btn sm pri" data-porasalva="${esc(p.data)}|${esc(p.id)}" hidden>Salva orario</button><small class="muted">${p.ora?(p.oraDa?`Cambiato da ${esc(p.oraDa)}`:''):'Ancora senza orario: indicativo per la fascia'}</small></div>`:''}
+ <div class="by">${avatar(p.autore,22)} Proposta di ${esc(p.autore)}${p.ok?' · nel programma':''}</div>
+ <div class="pquando">Giorno ${p.d+1} · ${esc(fmt(p.data,{weekday:'long',day:'numeric',month:'long'}))}${IO?`<input class="porain" id="pora-in" type="time" aria-label="Orario" value="${esc(p.ora||(FASCE.find(f=>f[0]===p.fascia)||FASCE[0])[2])}" data-poraval="${esc(p.data)}|${esc(p.id)}">`:`${esc(fa.toLowerCase())}${p.ora?' alle '+esc(p.ora):''}`}</div>
  <h2>${esc(p.titolo)}</h2>${p.luogo?`<p class="iz">${esc(p.luogo)}</p>`:''}${altBox(p)}
  ${x?`<dl class="igrid pgrid"><div><dt>Orari</dt><dd>${esc(x.orari)}</dd></div><div><dt>Prezzo</dt><dd>${esc(x.prezzo)}</dd></div>${x.durata?`<div><dt>Durata</dt><dd>${esc(x.durata)}</dd></div>`:''}${x.zona?`<div><dt>Zona</dt><dd>${esc(x.zona)}</dd></div>`:''}</dl>${avvisoApertura(x,p.data)}<p>${esc(x.sintesi)}</p>${x.consiglio?`<div class="itip"><b>Consiglio:</b> ${esc(x.consiglio)}</div>`:''}`:extraProp(p,true)}${incastro(p,p.data,p.ora||(FASCE.find(f=>f[0]===p.fascia)||FASCE[1])[2])}${quorum(p)}${p.lat!=null||!p.idea?`<p class="muted" style="font-size:13px">${p.corretta?`Posizione corretta da ${esc(p.corretta)}. `:''}Il punto sulla mappa è sbagliato? <button class="lnk" data-corr="${esc(p.id)}">Correggilo</button></p>`:''}
  ${p.nota?`<p class="pnota">${esc(p.nota)}</p>`:''}${p.lat!=null?staTxt(p):''}${rbar(p.id,p.voti,`${p.data}|${p.id}`)}${propActs(p,1)}
@@ -569,12 +589,11 @@ function csvSpese(){const P=V.viaggio.viaggiatori,cb=cambioOra(),righe=[['Data',
 
 /* ---------- viste ---------- */
 function vHome(){const v=V.viaggio,s=stato(),n=diff(v.inizio,v.fine)+1,tutte=V.giorni.flatMap(g=>propDi(g.data)),aperte=tutte.filter(p=>!p.ok);
- const FO=Object.fromEntries(FASCE.map((f,i)=>[f[0],i])),attive=aperte.slice().sort((a,b)=>b.nv-a.nv||a.ng-b.ng||a.d-b.d||(FO[a.fascia||fasciaDi(a.ora)]??0)-(FO[b.fascia||fasciaDi(b.ora)]??0)||a.t-b.t),
-  daVotare=IO?attive.filter(p=>{const r=reaz(p.id,p.voti);return!r.su.includes(IO)&&!r.giu.includes(IO)}).length:0;
+ const FO=Object.fromEntries(FASCE.map((f,i)=>[f[0],i])),attive=aperte.slice().sort((a,b)=>b.nv-a.nv||a.ng-b.ng||a.d-b.d||(FO[a.fascia||fasciaDi(a.ora)]??0)-(FO[b.fascia||fasciaDi(b.ora)]??0)||a.t-b.t);
  return`<div class="hero">${ph(v.hero,1200,'data-credit style="position:absolute;inset:0;height:auto"','hero',3,'Monte Fuji')}<div class="sh"></div><div class="tx"><h1>${esc(v.titolo)}</h1><p>${esc(v.sottotitolo)}</p><span class="pill">${esc(s.txt)}</span></div></div>
  <div class="pad"><div class="stats"><a href="#g1"><b>${n}</b><span>giorni, ${corto(v.inizio)} – ${corto(v.fine)}</span></a><a href="#piano" data-ptab="tabellone"><b>${PIANO.length}</b><span>tappe in programma</span></a><a href="#piano" data-ptab="tabellone"><b>${aperte.length}</b><span>proposte da votare</span></a><a href="#piano" data-ptab="idee"><b>${IDEE.length}</b><span>suggerimenti con schede</span></a>${(()=>{const a=biglietti().filter(o=>o.stato==='fare'&&o.fonte==='programma'),u=a.filter(o=>urgenza(o)<=7).length;return`<a href="#piano" data-ptab="prenotare" class="${a.length?'warn':''}"><b>${a.length}</b><span>biglietti da prenotare${u?`, ${u} in scadenza`:''}</span></a>`})()}</div>
  ${oggiCard()}${/Android/i.test(navigator.userAgent)&&!store.get('bij:apkno',false)?apkBox().replace('</div>',`<button class="lnk" data-apkno>Non mi serve</button></div>`):''}${votiBox()}<div class="acts" style="margin-bottom:6px">${s.fase==='durante'&&s.i>=0?`<a class="btn pri" href="#g${s.i+1}">Vai a oggi</a>`:''}<a class="btn pri" href="#piano">Pianifica insieme</a><button class="btn" data-nuova="">+ Proponi qualcosa</button></div>
- ${attive.length?`<h2 class="sec">Proposte attive</h2><p class="muted" style="margin-top:-4px">${attive.length} da decidere, dalla più votata${daVotare?`, <b>${daVotare}</b> senza il tuo voto`:''}. Scorri di lato e vota qui. <a href="#piano" data-ptab="tabellone">Tabellone →</a></p><div class="alt"><div class="ascroll pscroll">${attive.map(propMini).join('')}</div></div>`:''}
+ ${attive.length?`<div class="sech"><h2 class="sec">Proposte <small>${attive.length}</small></h2><a href="#piano" data-ptab="tabellone">Vedi tutte</a></div><div class="alt"><div class="ascroll pscroll">${attive.map(propMini).join('')}</div></div>`:''}
  ${(()=>{const oggi=s.fase==='durante'&&s.i>=0?V.giorni[s.i].data:null,base=oggi?IDEE.filter(x=>x.giorni.includes(oggi)):IDEE,top=base.slice().sort((a,b)=>scoreIdea(b)-scoreIdea(a)||(b.top?1:0)-(a.top?1:0)).slice(0,8);
   return`<h2 class="sec">Suggerimenti</h2><p class="muted" style="margin-top:-4px">${oggi?'Le 8 idee migliori per oggi.':'Le 8 migliori tra le '+IDEE.length+' raccolte da guide e recensioni; sotto ognuna, i giorni in cui ci sta.'} <a href="#piano" data-ptab="idee">Vedi tutti i ${IDEE.length} →</a></p>`+rigaIdee(top,oggi?'Per oggi':IDEE.some(x=>reaz(x.id).su.length)?'I più votati':'I più consigliati')})()}
  <h2 class="sec">Giorno per giorno</h2><div class="days">${V.giorni.map((g,i)=>{const np=propDi(g.data).filter(p=>!p.ok).length;return`<a class="dc ${s.fase==='durante'&&s.i===i?'today':''}" href="#g${i+1}" style="--c:${col(i)}">${ph(g.cover,300,'',g.scena,i+1,g.titolo).replace('</div>',`<span class="n">${i+1}</span></div>`)}<div><small>${esc(fmt(g.data,{weekday:'short',day:'numeric',month:'short'}))} · ${esc(g.citta||'')}</small><strong>${esc(g.titolo)}</strong><em>${tappe(i).length} tappe${np?` · <b class="np">${np} da votare</b>`:''}</em></div></a>`}).join('')}</div>
@@ -634,11 +653,8 @@ $('#sheet').addEventListener('submit',async e=>{const ef=e.target.closest('[data
 $('#sheet').addEventListener('submit',async e=>{const sf=e.target.closest('#sform');if(!sf)return;e.preventDefault();await salvaSpesa(sf)});
 $('#sheet').addEventListener('input',e=>{if(e.target.closest('#sform'))anteprima()});
 /* orario di una proposta: lo può cambiare chiunque del gruppo, dalla sua scheda */
-async function salvaOraProp(g,id,ora){if(!IO){accesso();return}if(!/^\d\d:\d\d$/.test(ora)){toast('Orario non valido');return}
- try{await salva(`proposte/${g}/${id}/ora`,ora);await Promise.all([salva(`proposte/${g}/${id}/fascia`,fasciaDi(ora)),salva(`proposte/${g}/${id}/oraDa`,IO)]).catch(()=>{});
-  const t=$('#sheet .porat');if(t)t.textContent=fasciaDi(ora)+' alle '+ora;const b=$('[data-porasalva]');if(b)b.hidden=true;const m=$('#sheet .porario small');if(m)m.textContent='Salvato';toast('Orario aggiornato: '+ora)}catch(err){toast('Orario non salvato: '+(err.code||err))}}
-$('#sheet').addEventListener('input',e=>{if(e.target.matches('[data-poraval]')){const b=$('[data-porasalva]');if(b)b.hidden=false}});
-$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-porasalva]');if(!b)return;e.preventDefault();e.stopPropagation();const[g,id]=b.dataset.porasalva.split('|');salvaOraProp(g,id,$('#pora-in').value)});
+async function salvaOraProp(g,id,ora){if(!IO){accesso();return}if(!/^\d\d:\d\d$/.test(ora))return;
+ try{await salva(`proposte/${g}/${id}/ora`,ora);salva(`proposte/${g}/${id}/fascia`,fasciaDi(ora)).catch(()=>{})}catch(err){toast('Orario non salvato, riprova')}}
 $('#sheet').addEventListener('change',e=>{if(e.target.matches('[data-poraval]')){const[g,id]=e.target.dataset.poraval.split('|');salvaOraProp(g,id,e.target.value);return}if(e.target.matches('[data-ideagiorno]')){const b=$('[data-iavv]');if(b){const x=IDX[b.dataset.iavv];b.innerHTML=avvisoApertura(x,e.target.value)+incastro(x,e.target.value,oraIdea(x))}}if(e.target.closest('#sform'))anteprima()});
 $('#sheet').addEventListener('click',async e=>{const pb=e.target.closest('[data-pren]');if(pb){const p=JSON.parse(pb.dataset.pren),f=$('#sform');f.titolo.value=p.t;f.importo.value=p.c;f.valuta.value=p.v;f.data.value=p.d;f.cat.value=p.cat;anteprima();return}
  if(e.target.closest('[data-spdel]')){const k=$('#sform').dataset.k;if(k&&confirm('Eliminare questa spesa per tutti?')){try{await salva('spese/'+k,null);$('#sheet').classList.remove('on');toast('Spesa eliminata')}catch(err){toast('Non eliminata')}}}});
@@ -1126,7 +1142,7 @@ $('#view').addEventListener('change',async e=>{const i=e.target;
  OV.forEach(q=>{const o=$(q);if(o)obs.observe(o,{attributes:true,attributeFilter:['class']})});
  addEventListener('popstate',()=>{const aperto=[...OV].reverse().find(q=>$(q)&&$(q).classList.contains('on'));if(aperto){daBack=true;chiudi(aperto)}});
 })();
-if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar,setProp(o){PROP=o;aggiorna()}};
+if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar,propDi,altDi,durProp,setProp(o){PROP=o;aggiorna()}};
 addEventListener('hashchange',route);addEventListener('resize',()=>map&&map.resize());
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').classList.remove('on');CMID=null;$('#login').classList.remove('on')}});
 
