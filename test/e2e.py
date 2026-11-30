@@ -21,6 +21,8 @@ async def main():
             await pg.goto(U + '#home'); await pg.wait_for_timeout(800)
             ck(await pg.locator('.oggi').count() == 1, 'scheda Oggi durante il viaggio')
             await pg.evaluate("T.setProp(" + PROP + ")"); await pg.wait_for_timeout(300)
+            await pg.goto(U + '#info'); await pg.goto(U + '#home'); await pg.wait_for_timeout(600)
+            ck(await pg.locator('.pscroll .pcard').count() == 1, 'home: proposte attive a scorrimento')
             await pg.goto(U + '#g4'); await pg.wait_for_timeout(800)
             t = await pg.inner_text('.prop')
             ck('Discoteca' in t and 'Servono 4' in t and 'Manca il voto' in t, 'proposta completata: tipo, voti mancanti')
