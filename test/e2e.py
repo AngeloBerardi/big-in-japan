@@ -11,7 +11,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
             ctx = await b.new_context(viewport={'width': 390, 'height': 844})
-            await ctx.add_init_script("localStorage.setItem('bij:nome','\"Angelo\"');localStorage.setItem('bij:stile','\"esri\"');localStorage.setItem('bij:ora','2026-12-29 14:00')")
+            await ctx.add_init_script("localStorage.setItem('bij:nome','\"Angelo\"');localStorage.setItem('bij:stile','\"esri\"');localStorage.setItem('bij:ora','2026-12-29 14:00');if(!sessionStorage.getItem('chiuso'))localStorage.setItem('bij:senza','true')")
             await ctx.route('**/firebasejs/**', lambda r: r.abort())  # mai il database vero del gruppo
             pg = await ctx.new_page(); err = []
             pg.on('pageerror', lambda e: err.append(str(e)))
@@ -50,7 +50,7 @@ async def main():
             b64 = await pg.evaluate("async([c,o])=>{const k=await CIFRA.deriva(c);return CIFRA.cifraJ(k.chiave,o)}", [cod, fissi])
             await ctx.route('**/data/documenti.bin', lambda r: r.fulfill(body=base64.b64decode(b64), content_type='application/octet-stream'))
             await pg.goto(U + '?d#documenti'); await pg.wait_for_timeout(700)
-            await pg.click('.gform summary'); await pg.fill('[name=codice]', 'https://x.it/#gruppo=ABCDEFGHJKMX'); await pg.click('[data-gform] button'); await pg.wait_for_timeout(2500)
+            await pg.fill('[name=codice]', 'https://x.it/#gruppo=ABCDEFGHJKMX'); await pg.click('[data-gform] [type=submit]'); await pg.wait_for_timeout(2500)
             ck(await pg.locator('.kippu').count() == 0 and await pg.locator('[data-gform]').count() == 1, 'link sbagliato: documenti chiusi')
             await pg.goto(U + '?e#gruppo=' + cod); await pg.wait_for_selector('.kippu', timeout=15000)
             ck('16-B' in await pg.inner_text('.kippu') and '16-C' not in await pg.inner_text('.kippu'), 'link del gruppo: vedo il mio biglietto')
@@ -61,7 +61,7 @@ async def main():
               T.setFB({uid:'u1',db:1,ref:p=>'k/'+p,Db:{ref:(d,p)=>p,push:p=>{const key='id'+(++n);return Object.assign(new String(p+'/'+key),{key})},set:async(p,v)=>put(String(p),v),update:async(p,o)=>{for(const k in o)put(p+'/'+k,o[k])},get:async p=>({val:()=>get(p)??null}),onValue:(p,f)=>{A.push([p,f]);f({val:()=>get(p)??null})}}})}''')
             pdf = open(os.path.join(os.path.dirname(__file__), 'prova.pdf'), 'rb').read()
             await pg.click('[data-docnuovo]'); await pg.set_input_files('[data-docform] [name=file]', {'name': 'carta-imbarco.pdf', 'mimeType': 'application/pdf', 'buffer': pdf})
-            await pg.fill('[data-docform] [name=nota]', 'PNR SEGRETO'); await pg.click('[data-docform] [type=submit]'); await pg.wait_for_selector('.driga', timeout=8000)
+            await pg.fill('[data-docform] [name=nota]', 'PNR SEGRETO'); await pg.click('[data-docform] [type=submit]'); await pg.wait_for_selector('.driga[data-doc]', timeout=8000); await pg.wait_for_function("JSON.stringify(S).includes('\"parti\":1')", timeout=8000)
             dump = await pg.evaluate('JSON.stringify(S)')
             ck('SEGRETO' not in dump and 'JVBER' not in dump and '"parti":1' in dump, 'nel database il file e le note sono cifrati')
             await pg.click('.driga[data-doc]'); await pg.wait_for_selector('.bfile canvas', timeout=15000)
@@ -70,6 +70,20 @@ async def main():
             ck('Mappa più grande' in await pg.evaluate('JSON.stringify(S)'), 'richiesta per l\'app inviata')
             await pg.click('#piu'); await pg.click('[data-tappa]'); await pg.fill('#pform [name=ora]', '18:30'); await pg.fill('#pform [name=titolo]', 'Sauna'); await pg.click('#pform [type=submit]'); await pg.wait_for_timeout(400)
             ck('"ok":true' in await pg.evaluate("JSON.stringify(S.k.proposte)"), 'tappa aggiunta subito al programma')
+            # password del gruppo, percorso, prenotazione, avviso
+            base = 'k/'; ing = await pg.evaluate("async([p,c])=>{const w=await CIFRA.deriva(p),k=await CIFRA.deriva(c);return CIFRA.cifraJ(w.chiave,{...k,codice:c})}", ['Sakura99', cod])
+            await ctx.route('**/data/ingresso.bin', lambda r: r.fulfill(body=base64.b64decode(ing), content_type='application/octet-stream'))
+            await pg.evaluate("sessionStorage.setItem('chiuso','1');localStorage.removeItem('bij:gruppo');localStorage.removeItem('bij:senza')"); await pg.goto(U + '?p'); await pg.wait_for_selector('.entrata', timeout=8000)
+            await pg.fill('.entrata input', 'sbagliata'); await pg.click('.entrata [type=submit]'); await pg.wait_for_timeout(2500); ck(await pg.locator('#login.on .entrata').count() == 1, 'password sbagliata: resta fuori')
+            await pg.fill('.entrata input', 'sakura99'); await pg.click('.entrata [type=submit]'); await pg.wait_for_function("T.GRU&&!document.querySelector('#login.on')", timeout=15000); ck(True, 'password giusta: dentro, maiuscole indifferenti')
+            await pg.click('.rapide [data-percorso]'); await pg.click('[data-meta]'); await pg.wait_for_selector('.popt', timeout=15000); ck(await pg.locator('.popt').count() >= 2 and 'min' in await pg.inner_text('.popt.top'), 'percorso: opzioni con tempi'); await pg.click('#sheet [data-chiudi]')
+            await pg.click('#piu'); await pg.click('.pgrid [data-pren]'); await pg.fill('[data-prform] [name=titolo]', 'Cena Gonpachi'); await pg.fill('[data-prform] [name=ora]', '20:30'); await pg.fill('[data-prform] [name=cod]', 'GNP-1'); await pg.click('[data-prform] summary'); await pg.fill('[data-prform] [name=imp]', '42000'); await pg.click('[data-prform] [type=submit]'); await pg.wait_for_timeout(400)
+            ck('GNP-1' in await pg.inner_text('#view') and await pg.evaluate("T.speseL().some(s=>s.titolo=='Cena Gonpachi'&&s.ov=='JPY'&&s.oi==42000)"), 'prenotazione: nel programma con codice, e nelle spese in yen')
+            await pg.goto(U + '#home'); await pg.click('.rapide [data-avviso]'); await pg.click('[data-frase="Aspettatemi"]'); await pg.click('[data-avform] [type=submit]'); await pg.wait_for_timeout(300); ck('Aspettatemi' in await pg.inner_text('.avv'), 'avviso al gruppo in cima alla pagina')
+            await pg.reload(); await pg.wait_for_timeout(800); ck('Aspettatemi' in await pg.inner_text('.avv'), 'senza rete l\'avviso resta in attesa')
+            await pg.evaluate('''()=>{const S={};window.S2=S;T.setFB({uid:'u1',db:1,ref:p=>'k/'+p,Db:{ref:(d,p)=>p,set:async(p,v)=>{S[p]=v},update:async()=>{},get:async()=>({val:()=>null}),onValue:()=>{}}})}'''); await pg.wait_for_timeout(500)
+            K = await pg.evaluate("Object.entries(S2).map(([k,v])=>[k,!!(v&&v.uid)])"); ck(any('/commenti/avvisi/' in k and u for k, u in K) and any(k.startswith('k/proposte/') and u for k, u in K) and any('/spunte/' in k and not u for k, u in K), 'tornata la rete: avviso, tappa e codice partono da soli')
+            await pg.evaluate("for(const k of Object.keys(localStorage))if(/coda|db:spese/.test(k))localStorage.removeItem(k)")
             # spese: senza database, poi con quello finto; lettura vera di un'immagine
             await pg.goto(U + '?f#spese'); await pg.wait_for_timeout(700)
             async def nuova(imp, tit, val=None):

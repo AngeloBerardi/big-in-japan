@@ -6,7 +6,7 @@ Sito compagno del viaggio Tokyo, terme e Kyoto (26 dicembre 2026 – 9 gennaio 2
 - `data/viaggio.json`: programma giorno per giorno. Niente codici di prenotazione qui: il repository è pubblico.
 - `data/stazioni.json`: stazioni e linee di Tokyo, Kyoto e Nara da [open-data-jp-railway-stations](https://github.com/piuccio/open-data-jp-railway-stations).
 - Proposte e pollici: Firebase Realtime Database, percorso `viaggi/<chiave>`. La chiave è in `app.js`, quindi questi dati vanno considerati leggibili da chiunque trovi il repository.
-- Documenti e richieste: ramo segreto `viaggi/<ramo>`, vedi sotto.
+- Documenti, codici, avvisi e segnalazioni: ramo segreto `viaggi/<ramo>`, vedi sotto.
 
 Mappe © OpenStreetMap, CARTO, Esri, OpenRailwayMap. Foto da Wikipedia e Wikimedia Commons.
 
@@ -19,14 +19,22 @@ La chiave di firma non è nel repository: il workflow usa i segreti `ANDROID_KEY
 
 L'app è solo un contenitore: ogni modifica al sito arriva a tutti alla prima apertura con la rete. Il ponte `BIJAndroid` offre già file, fotocamera, «Condividi», luminosità, notifiche e aggiornamento di sé stessa (`Aggiorna.java`: legge `versione:` nelle note della release `android`). Toccate `android/` solo se serve davvero.
 
-## Documenti e codice del gruppo
+## Password, documenti e avvisi
 
 Il repository è pubblico: biglietti, QR, codici di prenotazione e carte d'imbarco non vanno mai qui in chiaro, nemmeno nei commit o nei log delle Actions.
 
-- Si entra toccando il link del gruppo (`#gruppo=…`), che contiene il codice. Dal codice (12 caratteri, mai scritto qui) `cifra.js` ricava la chiave AES-GCM e il ramo segreto del database.
+- Si entra una volta sola con la password del gruppo (mai scritta qui). `data/ingresso.bin` contiene, cifrati con la password, la chiave AES-GCM e il ramo segreto del database: `cifra.js` li ricava con PBKDF2. I vecchi link `#gruppo=…` valgono ancora.
+- Il file è pubblico e la password è corta: tiene fuori i curiosi, non chi ci prova sul serio. Per cambiarla: `python3 tools/cifra-documenti.py --password`.
 - `data/documenti.bin`: biglietti fissi, cifrati con `tools/cifra-documenti.py`.
 - `viaggi/<ramo>/documenti` e `file`: documenti caricati dall'app, con file e note cifrati sul telefono.
-- `viaggi/<ramo>/richieste`: modifiche chieste dal gruppo. Le risposte stanno in `data/risposte.json`: `{"<id>": {"stato": "fatta|lavoro|no|domanda", "testo": "…"}}`.
+- `viaggi/<ramo>/commenti/avvisi`: avvisi al gruppo (in cima all'app per 12 ore; la posizione è l'ultima riga, `@lat,lng`).
+- `viaggi/<ramo>/commenti/app`: problemi e idee sull'app. Le risposte stanno in `data/risposte.json`: `{"<id>": {"stato": "fatta|lavoro|no|domanda", "testo": "…"}}`.
+- `viaggi/<ramo>/spunte/<id tappa>`: stato e codice delle prenotazioni. La tappa sta tra le proposte, senza codice.
+- Quello che si scrive senza rete resta in `bij:coda-gen` e parte da solo.
+
+## Aggiornamenti
+
+Quello che va su `main` arriva da solo a tutti: l'app controlla all'apertura, quando torna in primo piano, quando torna la rete e ogni 30 minuti, poi si ricarica se nessuno sta scrivendo o mostrando un biglietto.
 
 ## Spese
 
