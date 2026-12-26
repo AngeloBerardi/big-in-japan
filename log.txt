@@ -1,0 +1,27 @@
+non trovato ['Spese'] []
+Starting: Intent { act=android.intent.action.SEND dat=content://media/... typ=image/png flg=0x1 cmp=io.github.angeloberardi.biginjapan/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+una spesa True
+Starting: Intent { act=android.intent.action.SEND dat=content://media/... typ=image/jpeg flg=0x1 cmp=io.github.angeloberardi.biginjapan/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+una spesa False
+12-26 13:53:46.542  3215  3215 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://photon.komoot.io/api/?q=63%20Angel%20Show%20Club%20Roppongi%20Tokyo&limit=5&lat=35.68&lon=139.76" resulted in a network error response: the promise wa
+12-26 13:53:46.719  3215  3215 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://photon.komoot.io/api/?q=Gita%20giornaliera%20monte%20Fuji%20https%3A%2F%2Fs.klook.com%2Fc%2Fx1gd%20Jpkvw8&limit=5&lat=35.68&lon=139.76" resulted in a 
+12-26 13:53:46.894  3215  3215 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://photon.komoot.io/api/?q=https%3A%2F%2Fs.klook.com%2Fc%2Fx1gd%20Jpkvw8&limit=5&lat=35.68&lon=139.76" resulted in a network error response: the promise 
+12-26 13:53:47.065  3215  3215 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://photon.komoot.io/api/?q=Gita%20giornaliera%20monte%20Fuji%20Tokyo&limit=5&lat=35.68&lon=139.76" resulted in a network error response: the promise was 
+12-26 13:54:19.138  5610  5643 E AndroidRuntime: FATAL EXCEPTION: UiAutomation
+12-26 13:54:32.725  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: language_model_ngram_on", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.725  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: segsearch_max_char_wh_ratio", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.725  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: language_model_ngram_space_delimited_language", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (3
+12-26 13:54:32.731  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: language_model_ngram_scale_factor", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.731  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: language_model_use_sigmoidal_certainty", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.731  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: language_model_ngram_nonmatch_score", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.733  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: classify_integer_matcher_multiplier", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.733  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: assume_fixed_pitch_char_segment", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.733  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: chop_enable", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:54:32.733  3215  3215 I chromium: [INFO:CONSOLE(31)] "Warning: Parameter not found: allow_blob_division", source: https://angeloberardi.github.io/big-in-japan/vendor/ocr/tesseract-core-simd-lstm.wasm.js (31)
+12-26 13:55:14.238  5992  5992 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js" resulted in a network error response: the promise was rejected.", source:  (0)
+12-26 13:55:14.241  5992  5992 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js" resulted in a network error response: the promise was rejected.", source:  (0)
+12-26 13:55:14.242  5992  5992 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://www.gstatic.com/firebasejs/12.11.0/firebase-database.js" resulted in a network error response: the promise was rejected.", source:  (0)
+12-26 13:55:14.334  5992  5992 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://tiles.openfreemap.org/styles/liberty" resulted in a network error response: the promise was rejected.", source:  (0)
+12-26 13:55:14.417  5992  5992 I chromium: [INFO:CONSOLE(42)] "Error: AJAXError: Failed to fetch (0): https://tiles.openfreemap.org/styles/liberty", source: https://angeloberardi.github.io/big-in-japan/vendor/maplibre/maplibre-gl.js (42)
