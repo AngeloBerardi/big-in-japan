@@ -1,5 +1,5 @@
 // Big in Japan: app shell e dati disponibili anche senza rete; foto e mappe salvate man mano che si vedono.
-const V='bij-v39',SHELL=['./','index.html','app.js','spese.js','cifra.js','scene.js','manifest.json','icon.svg','vendor/maplibre/maplibre-gl.js','vendor/maplibre/maplibre-gl.css','data/viaggio.json','data/stazioni.json','data/idee.json','data/documenti.bin','data/risposte.json'],PESANTI=['vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'];
+const V='bij-v40',SHELL=['./','index.html','app.js','spese.js','cifra.js','scene.js','manifest.json','icon.svg','vendor/maplibre/maplibre-gl.js','vendor/maplibre/maplibre-gl.css','data/viaggio.json','data/stazioni.json','data/idee.json','data/documenti.bin','data/risposte.json'],PESANTI=['vendor/pdfjs/pdf.min.mjs','vendor/pdfjs/pdf.worker.min.mjs'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>{const f=u=>new Request(u,{cache:'reload'});c.addAll(PESANTI.map(f)).catch(()=>{});return c.addAll(SHELL.map(f))}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>!x.startsWith(V)&&x!=='bij-ext').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
