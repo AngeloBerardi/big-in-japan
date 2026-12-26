@@ -1,0 +1,9 @@
+<!doctype html><meta name=viewport content="width=device-width"><body style="font:16px sans-serif;margin:0;padding:12px"><input type=file id=f multiple accept="image/*,application/pdf" style="display:block;width:100%;height:120px;background:#dcebe3"><pre id=o style="white-space:pre-wrap"></pre><script>
+const A=BIJAndroid,log=(k,v)=>{const s='PROVA '+k+' = '+v;console.log(s);o.textContent+=s+'\n'};
+const T=(k,f)=>{try{log(k,f())}catch(e){log(k,'ERRORE '+e)}};
+T('versione',()=>A.versione());T('ricorda',()=>{A.ricorda('x','ciao');return A.ricordato('x')});T('vibra',()=>A.vibra(50));T('luminosita',()=>A.luminosita(true));
+const cond=()=>T('condivisi',()=>{const l=JSON.parse(A.condivisi());return l.length+' '+l.map(x=>x.testo||(x.nome+' '+x.mime+' '+(x.b64||'').length)).join('|')});cond();addEventListener('bij-condivisi',cond);
+addEventListener('bij-aggiorna',e=>log('aggiorna',e.detail));
+f.onchange=async()=>{for(const x of f.files)log('file',x.name+' '+x.type+' '+x.size+' '+(await x.arrayBuffer()).byteLength)};
+addEventListener('hashchange',()=>{const h=location.hash;log('hash',h);if(h=='#apri')T('apri',()=>A.apriFile(btoa('ciao'),'nota.txt','text/plain'));if(h=='#agg')T('agg',()=>A.aggiornaApp('https://github.com/AngeloBerardi/big-in-japan/releases/download/android/big-in-japan.apk'))});
+</script>
