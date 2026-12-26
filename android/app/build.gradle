@@ -10,7 +10,8 @@ android {
     namespace 'io.github.angeloberardi.biginjapan'
     compileSdk 34
     defaultConfig {
-        applicationId 'io.github.angeloberardi.biginjapan'
+        // dalla versione 9 il nome è nuovo: si installa anche dove c'è ancora la vecchia app, firmata con un'altra chiave. Non cambiarlo più
+        applicationId 'io.github.angeloberardi.biginjapan.gruppo'
         minSdk 24 // Android 7+: basta la firma v2
         targetSdk 34
         versionCode numero
