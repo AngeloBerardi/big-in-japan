@@ -736,7 +736,7 @@ function boxRichieste(){const L=Object.entries(RIC).map(([k,v])=>({...v,k,r:RISP
 let AGG=null;const VERS=()=>{const a=ANDR();try{return a&&a.versione?a.versione():0}catch(e){return 0}};
 async function controllaApk(){if(!INAPP)return;if(!VERS()){AGG='vecchia';aggiorna();return}if(Date.now()-store.get('bij:apkt',0)<6*36e5&&!store.get('bij:apkn',0))return;
  try{const j=await(await fetch('https://api.github.com/repos/AngeloBerardi/big-in-japan/releases/tags/android')).json(),n=+((j.body||'').match(/versione:\s*(\d+)/i)||[])[1]||0;store.set('bij:apkt',Date.now());store.set('bij:apkn',n>VERS()?n:0);AGG=n>VERS()?'nuova':null;if(AGG)aggiorna()}catch(e){}}
-const boxAgg=()=>!AGG?'':`<div class="box agg"><h3>${AGG==='vecchia'?'Installa l\'ultima versione dell\'app':'Aggiornamento dell\'app'}</h3><p>${AGG==='vecchia'?'È l\'ultima da scaricare a mano: da qui in poi l\'app si aggiorna da sola. I dati del gruppo restano.':'Un tocco e si aggiorna: non serve scaricare niente.'}</p>${AGG==='vecchia'?`<a class="btn pri" href="${APK}">Scarica</a>`:'<button class="btn pri" data-aggapp>Aggiorna</button>'}</div>`;
+const boxAgg=()=>!AGG?'':`<div class="box agg"><h3>${AGG==='vecchia'?'Installa l\'ultima versione dell\'app':'Aggiornamento dell\'app'}</h3><p>${AGG==='vecchia'?'È l\'ultima da scaricare a mano, poi si aggiorna da sola. Scaricala, disinstalla questa e installa quella nuova: Android non le sovrappone. I dati del gruppo restano, servono solo il tuo nome e il codice.':'Un tocco e si aggiorna: non serve scaricare niente.'}</p>${AGG==='vecchia'?`<a class="btn pri" href="${APK}">Scarica</a>`:'<button class="btn pri" data-aggapp>Aggiorna</button>'}</div>`;
 addEventListener('bij-aggiorna',e=>{toast(e.detail==='errore'?'Aggiornamento non riuscito: riprova con una rete migliore':'Pronto: conferma l\'installazione');const b=$('[data-aggapp]');if(b){b.disabled=false;b.textContent='Aggiorna'}});
 /* «Condividi» da un'altra app Android */
 function arrivati(){const a=ANDR();if(!a||!a.condivisi)return;let L=[];try{L=JSON.parse(a.condivisi()||'[]')}catch(e){}if(!L.length)return;
@@ -1334,7 +1334,7 @@ $('#view').addEventListener('change',async e=>{const i=e.target;
  OV.forEach(q=>{const o=$(q);if(o)obs.observe(o,{attributes:true,attributeFilter:['class']})});
  addEventListener('popstate',()=>{const aperto=[...OV].reverse().find(q=>$(q)&&$(q).classList.contains('on'));if(aperto){daBack=true;chiudi(aperto)}});
 })();
-if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar,propDi,altDi,durProp,setProp(o){PROP=o;aggiorna()},docs,sblocca,controllaApk,get GRU(){return GRU},setFB(o){FB=o;collegaGruppo()},setDoc(o){DOCD=o;aggiorna()}};
+if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar,propDi,altDi,durProp,setProp(o){PROP=o;aggiorna()},docs,sblocca,controllaApk,get GRU(){return GRU},setFB(o){FB=o;collegaGruppo.on=false;collegaGruppo()},setDoc(o){DOCD=o;aggiorna()}};
 addEventListener('hashchange',route);addEventListener('resize',()=>map&&map.resize());
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').classList.remove('on');CMID=null;$('#login').classList.remove('on')}});
 

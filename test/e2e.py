@@ -12,6 +12,7 @@ async def main():
             b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
             ctx = await b.new_context(viewport={'width': 390, 'height': 844})
             await ctx.add_init_script("localStorage.setItem('bij:nome','\"Angelo\"');localStorage.setItem('bij:stile','\"esri\"');localStorage.setItem('bij:ora','2026-12-29 14:00')")
+            await ctx.route('**/firebasejs/**', lambda r: r.abort())  # mai il database vero del gruppo
             pg = await ctx.new_page(); err = []
             pg.on('pageerror', lambda e: err.append(str(e)))
             U = f'http://localhost:{PORT}/index.html'
