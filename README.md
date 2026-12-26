@@ -34,6 +34,8 @@ Il repository è pubblico: biglietti, QR, codici di prenotazione e carte d'imbar
 
 ## Aggiornamenti
 
+Il repository deve restare pubblico: con il piano gratuito GitHub spegne Pages se diventa privato, e l'app smette di aprirsi. Per riaccenderlo: Settings > Pages > Deploy from a branch > `main` > `/ (root)`, poi un push.
+
 Quello che va su `main` arriva da solo a tutti: l'app controlla all'apertura, quando torna in primo piano, quando torna la rete e ogni 30 minuti, poi si ricarica se nessuno sta scrivendo o mostrando un biglietto.
 
 ## Spese
