@@ -1,0 +1,15 @@
+Android 16
+vecchia: Install command complete in 4518 ms
+v8 sopra la vecchia: INSTALL_FAILED_UPDATE_INCOMPATIBLE
+v9 accanto alla vecchia: Success
+Starting: Intent { cmp=io.github.angeloberardi.biginjapan.gruppo/io.github.angeloberardi.biginjapan.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity
+TotalTime: 4893
+WaitTime: 4955
+Complete
+in primo piano:     topResumedActivity=ActivityRecord{88729055 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t7}
+errori: 0
+package:io.github.angeloberardi.biginjapan
+package:io.github.angeloberardi.biginjapan.gruppo
