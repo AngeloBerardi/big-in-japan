@@ -9,6 +9,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node --check app.js && node --check sw.js && node test/spese.test.js
+      - run: node --check app.js && node --check cifra.js && node --check sw.js && node test/spese.test.js
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - run: python test/e2e.py

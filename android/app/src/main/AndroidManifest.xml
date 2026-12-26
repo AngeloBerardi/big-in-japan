@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- l'app installa da sola le proprie versioni nuove -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <application
         android:allowBackup="true"
@@ -30,7 +34,27 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${host}" android:pathPrefix="/big-in-japan" />
             </intent-filter>
+            <!-- link del gruppo: biginjapan://gruppo/CODICE -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="biginjapan" android:host="gruppo" />
+            </intent-filter>
+            <!-- «Condividi» da mail, foto e altre app: biglietti e link arrivano qui -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
+        <!-- file aperti o condivisi con altre app, e foto scattate dal modulo -->
+        <provider android:name=".Archivio" android:authorities="${applicationId}.file" android:exported="false" android:grantUriPermissions="true" />
+        <!-- esito dell'installazione di una versione nuova -->
+        <receiver android:name=".Aggiorna" android:exported="false" />
         <!-- promemoria del programma e riavvio del telefono -->
         <receiver android:name=".Promemoria" android:exported="false">
             <intent-filter>

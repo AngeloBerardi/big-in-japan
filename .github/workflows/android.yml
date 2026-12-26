@@ -21,23 +21,33 @@ jobs:
       - name: Chiave di firma salvata (cache privata delle Actions)
         uses: actions/cache@v4
         with: { path: ~/firma-viaggio, key: firma-big-in-japan-v1 }
+      # La firma deve restare sempre la stessa, se no Android rifiuta l'aggiornamento. Ordine: segreti, bozza di release «firma»
+      # (le bozze le vede solo chi può scrivere nel repository e non scadono), cache delle Actions, chiave nuova.
       - name: Chiave di firma
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE }}
           KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          D=~/firma-viaggio; T="$RUNNER_TEMP/firma"; mkdir -p "$D" "$T"
           if [ -n "$KS" ]; then
-            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/viaggio.jks"; echo "ANDROID_KEYSTORE_PASSWORD=$KSP" >> "$GITHUB_ENV"
+            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/viaggio.jks"; echo "ANDROID_KEYSTORE_PASSWORD=$KSP" >> "$GITHUB_ENV"; DA=segreti
           else
-            mkdir -p ~/firma-viaggio
-            if [ ! -f ~/firma-viaggio/viaggio.jks ]; then
-              head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > ~/firma-viaggio/pw
-              keytool -genkeypair -keystore ~/firma-viaggio/viaggio.jks -storetype JKS -alias viaggio -keyalg RSA -keysize 2048 -validity 10000 \
-                -storepass "$(cat ~/firma-viaggio/pw)" -keypass "$(cat ~/firma-viaggio/pw)" -dname "CN=Big in Japan, C=IT"
+            if gh release download firma -D "$T" >/dev/null 2>&1 && [ -s "$T/viaggio.jks" ] && [ -s "$T/pw" ]; then cp "$T"/viaggio.jks "$T"/pw "$D"/; DA=bozza
+            elif [ -s "$D/viaggio.jks" ] && [ -s "$D/pw" ]; then DA=cache
+            else
+              DA=nuova; head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "$D/pw"
+              keytool -genkeypair -keystore "$D/viaggio.jks" -storetype JKS -alias viaggio -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$(cat "$D/pw")" -keypass "$(cat "$D/pw")" -dname "CN=Big in Japan, C=IT"
             fi
-            cp ~/firma-viaggio/viaggio.jks "$RUNNER_TEMP/viaggio.jks"
-            echo "::add-mask::$(cat ~/firma-viaggio/pw)"; echo "ANDROID_KEYSTORE_PASSWORD=$(cat ~/firma-viaggio/pw)" >> "$GITHUB_ENV"
+            echo "::add-mask::$(cat "$D/pw")"
+            if [ "$DA" != bozza ]; then
+              gh release view firma >/dev/null 2>&1 || gh release create firma --draft --title "Firma dell'app (bozza privata: non pubblicare)" --notes "Chiave che firma l'APK. Non pubblicare e non cancellare: senza, l'app va reinstallata." >/dev/null
+              gh release upload firma "$D/viaggio.jks" "$D/pw" --clobber || echo "::warning::Chiave non salvata nella bozza «firma»"
+            fi
+            cp "$D/viaggio.jks" "$RUNNER_TEMP/viaggio.jks"; echo "ANDROID_KEYSTORE_PASSWORD=$(cat "$D/pw")" >> "$GITHUB_ENV"
           fi
+          echo "FIRMA_DA=$DA" >> "$GITHUB_ENV"; echo "Firma presa da: $DA" >> "$GITHUB_STEP_SUMMARY"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/viaggio.jks" >> "$GITHUB_ENV"
       - name: Compila e firma
         run: |
@@ -53,7 +63,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          { gh release view android >/dev/null 2>&1 || gh release create android --title "App Android" --notes "APK di Big in Japan: scaricalo dal telefono e installalo."; gh release upload android big-in-japan.apk --clobber; } 2>&1 | tee release.log
+          { gh release view android >/dev/null 2>&1 || gh release create android --title "App Android" --notes "Big in Japan"
+            gh release upload android big-in-japan.apk --clobber
+            # «versione» la legge l'app per sapere se aggiornarsi
+            gh release edit android --notes "APK di Big in Japan: si installa una volta, poi si aggiorna da sola.
+          versione: $GITHUB_RUN_NUMBER
+          firma: $FIRMA_DA"; } 2>&1 | tee release.log
       - name: Log su ramo ci-log se qualcosa fallisce
         if: failure()
         run: |

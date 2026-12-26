@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=['#e2412b','#2c3e8f','#b07800','#7b45c4','#13808a','#c03a6e','#4f6375','#2b7a3e'];
 const TIPI={visita:'Visita',attivita:'Da fare',pasto:'Cibo',evento:'Evento',trasferimento:'Spostamento',treno:'Treno',bus:'Bus',volo:'Volo',hotel:'Alloggio',nota:'Nota'};
-const FONTI={piano:'Dal taccuino',mappa:'Dalla mappa condivisa',proposta:'Suggerimento',prenotato:'Prenotato',gruppo:'Approvata dal gruppo'};
+const FONTI={piano:'Dal taccuino',mappa:'Dalla mappa condivisa',proposta:'Suggerimento',prenotato:'Prenotato',gruppo:'Aggiunta dal gruppo'};
 const FASCE=[['mattina','Mattina','10:00'],['pomeriggio','Pomeriggio','15:00'],['sera','Sera','20:00']];
 const PERSONE=['Angelo','Luigi','Valerio','Daniele','Luca','Dario'];
 const PCOL={Angelo:'#e2412b',Luigi:'#2c3e8f',Valerio:'#13808a',Daniele:'#7b45c4',Luca:'#b07800',Dario:'#c03a6e'};
@@ -12,7 +12,7 @@ const KEY='CT1Zd9gxQiGd1Zmn4GohBkh1';
 const APK='https://github.com/AngeloBerardi/big-in-japan/releases/download/android/big-in-japan.apk';
 const INAPP=/[?&]app=android/.test(location.search)||(()=>{try{return localStorage.getItem('bij:app')==='1'}catch(e){return false}})();
 if(/[?&]app=android/.test(location.search))try{localStorage.setItem('bij:app','1')}catch(e){}
-const apkBox=()=>INAPP?'':`<div class="apk"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/></svg><div><b>App per Android</b><small>Si apre a tutto schermo con un tocco e funziona anche senza rete. Dopo il download, consentite l'installazione da questa fonte.</small></div><a class="btn pri" href="${APK}">Scarica l'APK</a></div>`;
+const apkBox=()=>INAPP?'':`<div class="apk"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3M10 18h4"/></svg><div><b>App per Android</b><small>A tutto schermo, con avvisi e biglietti anche senza rete. Si installa una volta, poi si aggiorna da sola.</small></div><a class="btn pri" href="${APK}">Scarica l'APK</a></div>`;
 const FBV='12.11.0',FCFG={apiKey:'AIzaSyBhLn7ArFoHOtumCZpMb0LlRb23mOblLGM',authDomain:'la-taverna-dei-giochi.firebaseapp.com',projectId:'la-taverna-dei-giochi',appId:'1:879748781861:web:d67778b6e973f1fc19eccc',databaseURL:'https://la-taverna-dei-giochi-default-rtdb.europe-west1.firebasedatabase.app'};
 let IDEE=[],IDX={},RZ={},CM={},CMID=null;
 let V,ST,map,ME=null,filter=null,selId=null,IO=null,FB=null,PROP={},propStato='spento',propErr='',watchId=null;
@@ -26,7 +26,8 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 const soldi=(n,c='JPY')=>new Intl.NumberFormat('it-IT',{style:'currency',currency:c,maximumFractionDigits:0}).format(n);
 IO=store.get('bij:nome',null);if(!PERSONE.includes(IO))IO=null;
 function adesso(tz){const fz=location.hostname==='localhost'&&localStorage.getItem('bij:ora');if(fz){const[d,o]=fz.split(' ');return{data:d,ora:o}}try{const p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;return{data:`${g('year')}-${g('month')}-${g('day')}`,ora:`${g('hour')}:${g('minute')}`}}catch(e){const d=new Date();return{data:d.toISOString().slice(0,10),ora:d.toTimeString().slice(0,5)}}}
-function stato(){const n=adesso(V.viaggio.fuso),v=V.viaggio,a=diff(n.data,v.inizio),b=diff(v.fine,n.data);
+const fusoOra=()=>{const r=adesso('Europe/Rome'),i=V.viaggio.inizio;return r.data<i||(r.data===i&&r.ora<'16:00')?'Europe/Rome':V.viaggio.fuso};
+function stato(){const n=adesso(fusoOra()),v=V.viaggio,a=diff(n.data,v.inizio),b=diff(v.fine,n.data);
  if(a>0)return{fase:'prima',txt:a===1?'Si parte domani':`Mancano ${a} giorni`};if(b>0)return{fase:'dopo',txt:'Viaggio concluso'};
  const i=V.giorni.findIndex(g=>g.data===n.data);return{fase:'durante',i,txt:`Oggi è il giorno ${i+1}`}}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2400)}
@@ -152,15 +153,22 @@ function ricalcola(){tappe.G=grezze();PIANO=V.giorni.flatMap((g,i)=>tappe(i));ta
 const trova=id=>PIANO.find(e=>e.id===id)||Object.values(PROP).flatMap(o=>Object.entries(o)).map(([k,p])=>({...p,id:k})).find(p=>p.id===id);
 
 /* ---------- Firebase: proposte e pollici ---------- */
+const NODI=[['spese',v=>SPE=v],['cassa/cambio',v=>{CAMBIO=v&&v.valore?v:null;if(CAMBIO)store.set('bij:cambio',CAMBIO)}],['modifiche',v=>MOD=v],['liste',v=>LST=v],['spunte',v=>SPU=v],['visti',v=>VIS=v],['diario',v=>DIA=v],['posizioni',v=>POSI=v]];
+/* senza rete si riparte dall'ultima copia vista: programma, voti, spese e posti restano aggiornati a quel momento */
+const copia=(n,v)=>store.set('bij:db:'+n,v);let COPIA=false;
+function daCopia(){const g=n=>store.get('bij:db:'+n,null);for(const[n,set]of NODI){const v=g(n);if(v){set(v);COPIA=true}}const p=g('proposte');if(p){PROP=p;COPIA=true}RZ=g('reazioni')||RZ;CM=g('commenti')||CM;DOCD=g('documenti')||DOCD}
 async function avviaFB(){if(FB)return;propStato='carica';
  try{const B=`https://www.gstatic.com/firebasejs/${FBV}/`;const[A,Au,Db]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-database.js')]);
   const app=A.initializeApp(FCFG,'viaggio'),auth=Au.getAuth(app);await auth.authStateReady();if(!auth.currentUser)await Au.signInAnonymously(auth);
   const db=Db.getDatabase(app);FB={Db,db,uid:auth.currentUser.uid,ref:p=>Db.ref(db,`viaggi/${KEY}/${p}`)};
-  Db.onValue(FB.ref('proposte'),s=>{PROP=s.val()||{};propStato='ok';NLOAD.proposte=1;aggiorna();arricchisci()},e=>{propStato='errore';propErr=String(e&&e.code||e);aggiorna()});
-  for(const[n,set]of[['spese',v=>SPE=v],['cassa/cambio',v=>{CAMBIO=v&&v.valore?v:null;if(CAMBIO)store.set('bij:cambio',CAMBIO)}],['modifiche',v=>MOD=v],['liste',v=>LST=v],['spunte',v=>SPU=v],['visti',v=>VIS=v],['diario',v=>DIA=v],['posizioni',v=>POSI=v]])Db.onValue(FB.ref(n),s=>{set(s.val()||{});NLOAD[n]=1;aggiorna()},()=>{});
-  Db.onValue(FB.ref('reazioni'),s=>{const primo=!NLOAD.reazioni;RZ=s.val()||{};NLOAD.reazioni=1;notifCheck();if(primo)aggiorna();aggiornaRbar();if(CMID)commenti(CMID,true)},()=>{});
-  Db.onValue(FB.ref('commenti'),s=>{const primo=!NLOAD.commenti;CM=s.val()||{};NLOAD.commenti=1;notifCheck();if(primo)aggiorna();aggiornaRbar();if(CMID)commenti(CMID,true)},()=>{});
+  Db.onValue(FB.ref('proposte'),s=>{PROP=s.val()||{};copia('proposte',PROP);propStato='ok';NLOAD.proposte=1;aggiorna();arricchisci()},e=>{propStato='errore';propErr=String(e&&e.code||e);aggiorna()});
+  for(const[n,set]of NODI)Db.onValue(FB.ref(n),s=>{const v=s.val()||{};set(v);copia(n,v);NLOAD[n]=1;aggiorna()},()=>{});
+  Db.onValue(FB.ref('reazioni'),s=>{const primo=!NLOAD.reazioni;RZ=s.val()||{};copia('reazioni',RZ);NLOAD.reazioni=1;notifCheck();if(primo)aggiorna();aggiornaRbar();if(CMID)commenti(CMID,true)},()=>{});
+  Db.onValue(FB.ref('commenti'),s=>{const primo=!NLOAD.commenti;CM=s.val()||{};copia('commenti',CM);NLOAD.commenti=1;notifCheck();if(primo)aggiorna();aggiornaRbar();if(CMID)commenti(CMID,true)},()=>{});
+ collegaGruppo();
  }catch(e){propStato='errore';propErr=String(e&&e.code||e);aggiorna()}}
+/* partiti senza rete: ci si collega appena torna */
+addEventListener('online',()=>{if(!FB&&V)avviaFB();controllaApk()});
 const salva=(p,v)=>FB?FB.Db.set(FB.ref(p),v):Promise.reject({code:'non collegato'});
 function aggiorna(){ricalcola();notifCheck();const a=document.activeElement;const typing=a&&a.closest&&a.closest('#view form, #view input, #view textarea');
  if(!typing&&!$('#sheet').classList.contains('on')){const y=$('#side').scrollTop;renderView();$('#side').scrollTop=y}if(map)disegna(false)}
@@ -181,7 +189,7 @@ function stopCard(e,cls=''){const g=V.giorni[e.d],vv=visti(e),io=IO&&vv.includes
  return`<div class="stop ${cls} ${vv.length?'fatta':''}" id="s-${e.id}" data-rid="${esc(rid(e))}" data-day="${e.d}" data-ora="${esc(e.ora||'')}"><div class="t">${esc(e.ora||'')}${e.fine?`<small>${esc(e.fine)}</small>`:''}${IO?`<button class="drag" aria-label="Trascina per cambiare ordine" title="Trascina">⋮⋮</button>`:''}${e.mod&&!e.mod.nascosto?`<small class="modt" title="Spostata da ${esc(e.mod.autore||'')}">spostata</small>`:''}</div>
  <div class="card ${selId===e.id?'sel':''}" data-sel="${e.id}" style="--c:${col(e.d)}">${e.wiki?ph(e.wiki,640,'','',e.d+1,e.titolo):''}<div class="bd">${tagRow(e)}
  <h4>${esc(e.titolo)}</h4>${e.idea&&IDX[e.idea]?avvisoApertura(IDX[e.idea],g.data):''}${(b=>b?`<a class="bgl" href="#piano" data-ptab="prenotare">${bollino(b)}</a>`:'')(bigliettoDi(rid(e)))}${e.luogo&&e.luogo!==e.titolo?`<p class="pl">${esc(e.luogo)}</p>`:''}${e.prop?`<p class="by">${avatar(e.autore,20)} proposta di ${esc(e.autore)}</p>`:''}${e.note||e.nota?`<p>${esc(e.note||e.nota)}</p>`:''}${staTxt(e)}${rbar(rid(e),e.prop?e.voti:null,e.prop?`${e.data}|${e.id}`:null)}
- <div class="acts"><a class="btn pri" href="${arrivo(e,ME)}" target="_blank" rel="noopener">Come arrivo</a>${e.lat!=null?`<button class="btn" data-taxi="${esc(e.id)}">${ico('taxi')} Al tassista</button>`:''}<button class="btn vis ${io?'on':''}" data-vis="${esc(rid(e))}" aria-pressed="${!!io}">${io?ico('check')+' Ci sono stato':'Ci sono stato'}</button>${vv.length?`<span class="chi">${vv.map(n=>avatar(n,18)).join('')}</span>`:''}<details class="altro"><summary>Altro</summary><div class="acts"><a class="btn" href="${gmap(e)}" target="_blank" rel="noopener">Google Maps</a>${e.sito?`<a class="btn" href="${esc(e.sito)}" target="_blank" rel="noopener">Sito</a>`:''}${e.idea&&IDX[e.idea]?`<button class="btn" data-idea="${esc(e.idea)}">Scheda</button>`:''}${e.lat!=null?`<button class="btn" data-showmap="${e.id}">Mappa</button>`:''}${IO?`<button class="btn" data-mod="${esc(e.id)}">Sposta</button>`:''}</div></details></div></div></div></div>`}
+ <div class="acts">${(d=>d?`<button class="btn pri" data-doc="${esc(d.id)}">${ico('biglietto')} ${d.tipo==='treno'?'Biglietto':'Documento'}</button>`:'')(docTappa(e))}<a class="btn ${docTappa(e)?'':'pri'}" href="${arrivo(e,ME)}" target="_blank" rel="noopener">Come arrivo</a>${e.lat!=null?`<button class="btn" data-taxi="${esc(e.id)}">${ico('taxi')} Al tassista</button>`:''}<button class="btn vis ${io?'on':''}" data-vis="${esc(rid(e))}" aria-pressed="${!!io}">${io?ico('check')+' Ci sono stato':'Ci sono stato'}</button>${vv.length?`<span class="chi">${vv.map(n=>avatar(n,18)).join('')}</span>`:''}<details class="altro"><summary>Altro</summary><div class="acts"><a class="btn" href="${gmap(e)}" target="_blank" rel="noopener">Google Maps</a>${e.sito?`<a class="btn" href="${esc(e.sito)}" target="_blank" rel="noopener">Sito</a>`:''}${e.idea&&IDX[e.idea]?`<button class="btn" data-idea="${esc(e.idea)}">Scheda</button>`:''}${e.lat!=null?`<button class="btn" data-showmap="${e.id}">Mappa</button>`:''}${IO?`<button class="btn" data-mod="${esc(e.id)}">Sposta</button>`:''}</div></details></div></div></div></div>`}
 /* aperto quel giorno? */
 const GSET=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
 const dowDi=d=>new Date(d+'T12:00:00Z').getUTCDay();
@@ -384,7 +392,7 @@ function quorum(p){if(p.ok)return'';const r=reaz(p.id,p.voti),hanno=new Set([...
  return`<div class="quorum ${pronta?'pronta':''}">${pronta?`<b>Approvata dal gruppo</b> (${r.su.length} sì): si può mettere nel programma.`:`Servono ${SOGLIA} ${ico('su',14)} e nessun ${ico('giu',14)} per entrare nel programma: ${r.su.length}/${SOGLIA}.`}${manca.length?` <span>Manca il voto di ${manca.map(esc).join(', ')}.</span>`:''}</div>`}
 function votiBox(){if(!IO)return'';const L=V.giorni.flatMap(g=>propDi(g.data)).filter(p=>!p.ok),mie=L.filter(p=>{const r=reaz(p.id,p.voti);return!r.su.includes(IO)&&!r.giu.includes(IO)}),pronte=L.filter(p=>{const r=reaz(p.id,p.voti);return r.su.length>=SOGLIA&&!r.giu.length});
  if(!mie.length&&!pronte.length)return'';return`<div class="todo">${mie.length?`<a href="#piano" data-ptab="tabellone"><b>${mie.length}</b> ${mie.length===1?'proposta aspetta':'proposte aspettano'} il tuo voto</a>`:''}${pronte.length?`<a href="#g${pronte[0].d+1}"><b>${pronte.length}</b> ${pronte.length===1?'approvata, da mettere':'approvate, da mettere'} nel programma</a>`:''}</div>`}
-function sondaggio(g,i){if(!g.decidere)return'';const L=propDi(g.data).filter(p=>!p.ok),ent=g.decidere.entro,gg=diff(adesso(V.viaggio.fuso).data,ent);
+function sondaggio(g,i){if(!g.decidere)return'';const L=propDi(g.data).filter(p=>!p.ok),ent=g.decidere.entro,gg=diff(adesso(fusoOra()).data,ent);
  return`<div class="sond"><b>Da decidere entro il ${esc(corto(ent))}${gg>=0?` (tra ${gg} ${gg===1?'giorno':'giorni'})`:' (scaduto)'}: ${esc(g.decidere.cosa||'')}</b>${L.length?`<ol>${L.map(p=>{const r=reaz(p.id,p.voti);return`<li><a href="#" data-propsheet="${esc(p.data)}|${esc(p.id)}">${esc(p.titolo)}</a> · ${r.su.length} ${ico('su',14)}${r.giu.length?` ${r.giu.length} ${ico('giu',14)}`:''}</li>`}).join('')}</ol><small>Vince la più votata con almeno ${SOGLIA} ${ico('su',13)}</small>`:`<p>Ancora nessuna proposta: usate «+ Proponi» qui sotto.</p>`}</div>`}
 const JAN={};async function nomeJa(e){if(e.ja)return e.ja;const w=e.wiki||(e.idea&&IDX[e.idea]?.wiki);if(!w)return null;if(JAN[w]!==undefined)return JAN[w];const c=store.get('bij:ja:'+w,undefined);if(c!==undefined)return JAN[w]=c;
  try{const j=await(await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=langlinks&lllang=ja&redirects=1&titles=${encodeURIComponent(w)}`)).json();const P=Object.values(j.query.pages)[0],t=P.langlinks&&P.langlinks[0]&&P.langlinks[0]['*'];JAN[w]=t?{nome:t}:null;store.set('bij:ja:'+w,JAN[w]);return JAN[w]}catch(e){return null}}
@@ -399,9 +407,10 @@ async function caricaMeteo(){if(METEO&&Date.now()-METEO.t<3*36e5)return;const ou
 const WICO=c=>ico(c<=1?'sole':c<=2?'sole_nuvola':c<=3?'nuvola':c<=48?'nebbia':c<=67?'pioggia':c<=77?'neve':c<=82?'pioggia':'temporale',16);
 function meteoRiga(g){const z=g.zona==='Terme'?'Terme':g.zona==='Kyoto'?'Kyoto':'Tokyo',m=METEO&&METEO[z]&&METEO[z][g.data];if(!m)return'';const[c,mx,mn,pp]=m;
  return`<div class="meteo">${WICO(c)} <b>${mx}°</b> / ${mn}° · pioggia ${pp??'?'}%${pp>=60?' · <b>portate l\'ombrello</b>':''}</div>`}
-function oggiCard(){const st=stato();if(st.fase!=='durante'||st.i<0)return'';const now=adesso(V.viaggio.fuso),T=tappe(st.i).filter(e=>/^\d\d:\d\d$/.test(e.ora||'')),nx=T.find(e=>e.ora>=now.ora),pr=[...T].reverse().find(e=>e.ora<now.ora),g=V.giorni[st.i];
+const docOggi=g=>{const L=GRU?docs().filter(d=>d.data===g.data&&mio(d)&&(!d.fisso||d.per.includes(IO))):[];return L.length?`<div class="odoc">${L.map(d=>`<button data-doc="${esc(d.id)}">${ico(DTIPI[d.tipo]?.[1]||'foglio',18)}<span>${esc(d.titolo)}${d.fisso?`<small>Carrozza ${esc(d.carrozza)}, posto ${esc(d.posto)}</small>`:''}</span><em>Apri</em></button>`).join('')}</div>`:''};
+function oggiCard(){const st=stato();if(st.fase!=='durante'||st.i<0)return'';const now=adesso(fusoOra()),T=tappe(st.i).filter(e=>/^\d\d:\d\d$/.test(e.ora||'')),nx=T.find(e=>e.ora>=now.ora),pr=[...T].reverse().find(e=>e.ora<now.ora),g=V.giorni[st.i];
  const tra=nx?minDi(nx.ora)-minDi(now.ora):0,B=biglietti().filter(o=>o.data===g.data&&o.stato==='fare');
- return`<div class="oggi"><small>Oggi · giorno ${st.i+1}, ${esc(corto(g.data))} · ore ${esc(now.ora)}</small>${meteoRiga(g)}${nx?`<h3>Prossima: ${esc(nx.titolo)}</h3><p>alle ${esc(nx.ora)}${tra>0?` · tra ${tra>=60?Math.floor(tra/60)+' h '+(tra%60)+' min':tra+' min'}`:''}</p>${pr&&pr.lat!=null&&nx.lat!=null?legHTML(pr,nx):''}<div class="acts"><a class="btn pri" href="${arrivo(nx,ME)}" target="_blank" rel="noopener">Come arrivo</a>${nx.lat!=null?`<button class="btn" data-taxi="${esc(nx.id)}">${ico('taxi')} Al tassista</button>`:''}<a class="btn" href="#g${st.i+1}">La giornata</a></div>`:`<h3>Giornata finita</h3><p>Si dorme a ${esc(g.pernotto||'')}.</p>`}${B.length?`<div class="alert"><b>Da prenotare oggi:</b> ${B.map(o=>esc(o.testo)).join(', ')}</div>`:''}</div>`}
+ return`<div class="oggi"><small>Oggi · giorno ${st.i+1}, ${esc(corto(g.data))} · ore ${esc(now.ora)}</small>${meteoRiga(g)}${nx?`<h3>Prossima: ${esc(nx.titolo)}</h3><p>alle ${esc(nx.ora)}${tra>0?` · tra ${tra>=60?Math.floor(tra/60)+' h '+(tra%60)+' min':tra+' min'}`:''}</p>${pr&&pr.lat!=null&&nx.lat!=null?legHTML(pr,nx):''}<div class="acts"><a class="btn pri" href="${arrivo(nx,ME)}" target="_blank" rel="noopener">Come arrivo</a>${nx.lat!=null?`<button class="btn" data-taxi="${esc(nx.id)}">${ico('taxi')} Al tassista</button>`:''}<a class="btn" href="#g${st.i+1}">La giornata</a></div>`:`<h3>Giornata finita</h3><p>${/volo/i.test(g.pernotto||'')?'La notte è in volo.':g.pernotto?'Si dorme a '+esc(g.pernotto)+'.':'Buon rientro.'}</p>`}${docOggi(g)}${B.length?`<div class="alert"><b>Da prenotare oggi:</b> ${B.map(o=>esc(o.testo)).join(', ')}</div>`:''}</div>`}
 function tileXY(lat,lng,z){const n=2**z,x=Math.floor((lng+180)/360*n),r=lat*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n);return[x,y]}
 async function scaricaViaggio(btn){const out=$('#offst'),U=new Set(['index.html','app.js','spese.js','scene.js','data/viaggio.json','data/idee.json','data/stazioni.json']);
  IDEE.forEach(x=>x.img&&U.add(x.img));out.textContent='Preparo l\'elenco…';btn.disabled=true;
@@ -431,7 +440,7 @@ function biglietti(){const out=[],visti=new Set(),di=d=>V.giorni.findIndex(g=>g.
  return out.map(o=>{const S=SPU[o.k]||{};return{...o,stato:S.stato||(S.fatto?'fatto':'fare'),chi:S.chi||'',codice:S.codice||''}})}
 const daPrenotare=biglietti;
 const BST={fare:'Da fare',fatto:'Prenotato',pagato:'Pagato',no:'Non serve'};
-function urgenza(o){if(o.stato!=='fare'||o.fonte!=='programma')return 9999;if(!o.entro)return 999;return diff(adesso(V.viaggio.fuso).data,o.entro)}
+function urgenza(o){if(o.stato!=='fare'||o.fonte!=='programma')return 9999;if(!o.entro)return 999;return diff(adesso(fusoOra()).data,o.entro)}
 function bigliettoDi(r){return r&&biglietti().find(o=>o.rid===r&&o.fonte==='programma')}
 const bollino=o=>o?`<span class="bgb ${o.stato}">${o.stato==='fare'?'da prenotare':o.stato==='no'?'non serve':BST[o.stato].charAt(0).toUpperCase()+BST[o.stato].slice(1).toLowerCase()}</span>`:'';
 function rigaBiglietto(o){const g=o.data?di0(o.data):-1,u=urgenza(o),scad=o.stato==='fare'&&o.fonte==='programma'?(o.entro?(u<0?`<b class="neg">scaduta da ${-u} gg</b>`:u<=7?`<b class="neg">entro ${esc(corto(o.entro))} · tra ${u} gg</b>`:`entro ${esc(corto(o.entro))}`):'il prima possibile'):'';
@@ -564,7 +573,7 @@ function vSpese(){const P=V.viaggio.viaggiatori,L=speseL(),cb=cambioOra(),R=CASS
   <h3 class="isec">Per giorno</h3><div class="ribar">${Object.entries(R.giorno).sort().map(([d,v])=>`<div><span>${esc(corto(d))}</span><b>${vis(v)}</b></div>`).join('')||'<p class="muted">Ancora nulla.</p>'}</div>
   <div class="acts" style="margin-top:12px"><button class="btn" data-csv>Scarica tutte le spese (CSV)</button></div>`}
  return`<div class="pad"><h1 class="disp" style="font-size:30px;margin:4px 0 4px">Cassa comune</h1>${testa}${tabs}${corpo}</div>`}
-function formSpesa(k){if(!IO){accesso();return}CMID=null;const s0=k&&SPE[k]?{...SPE[k]}:null,P=V.viaggio.viaggiatori,oggi=adesso(V.viaggio.fuso).data,cb=cambioOra();
+function formSpesa(k){if(!IO){accesso();return}CMID=null;const s0=k&&SPE[k]?{...SPE[k]}:null,P=V.viaggio.viaggiatori,oggi=adesso(fusoOra()).data,cb=cambioOra();
  const s=s0||{titolo:'',importo:'',valuta:'JPY',paga:IO,per:Object.fromEntries(P.map(n=>[n,1])),modo:'uguale',data:oggi,cat:'cibo'};
  const pren=V.giorni.flatMap(g=>g.eventi.filter(e=>e.fonte==='prenotato'&&e.costo).map(e=>({t:e.titolo,c:e.costo,v:e.valuta||'JPY',d:g.data,cat:e.tipo==='hotel'?'alloggio':['treno','volo','bus'].includes(e.tipo)?'trasporti':'attivita'})));
  const sh=$('#sheet');sh.classList.add('on');
@@ -593,25 +602,185 @@ function anteprima(){const f=$('#sform');if(!f)return;const{modo,imp,per,valuta}
  f.querySelector('.sprev').textContent=msg}
 async function salvaSpesa(f){if(!IO||!FB)return;const{modo,imp,per,valuta}=leggiForm(f);if(!(imp>0)){toast('Scrivete l\'importo');return}if(!Object.keys(per).length){toast('Scegliete almeno una persona');return}
  if(modo==='importi'){const tot=Object.values(per).reduce((a,b)=>a+b,0);if(Math.abs(tot-imp)>=0.01){toast('Gli importi delle persone non tornano con il totale');return}}
- const k=f.dataset.k,old=k&&SPE[k],o={titolo:f.titolo.value.trim().slice(0,120),importo:Math.round(imp*100)/100,valuta,paga:f.paga.value,per,modo,data:f.data.value||adesso(V.viaggio.fuso).data,cat:f.cat.value,cambio:old&&old.cambio||cambioOra(),autore:IO,uid:old?old.uid:FB.uid,t:old?old.t:Date.now()};
+ const k=f.dataset.k,old=k&&SPE[k],o={titolo:f.titolo.value.trim().slice(0,120),importo:Math.round(imp*100)/100,valuta,paga:f.paga.value,per,modo,data:f.data.value||adesso(fusoOra()).data,cat:f.cat.value,cambio:old&&old.cambio||cambioOra(),autore:IO,uid:old?old.uid:FB.uid,t:old?old.t:Date.now()};
  const nota=f.nota.value.trim();if(nota)o.nota=nota.slice(0,300);
  try{if(k)await salva('spese/'+k,o);else await FB.Db.set(FB.Db.push(FB.ref('spese')),o);$('#sheet').classList.remove('on');toast(k?'Spesa aggiornata':'Spesa aggiunta')}catch(err){toast('Non salvata: '+(err.code||err))}}
 function csvSpese(){const P=V.viaggio.viaggiatori,cb=cambioOra(),righe=[['Data','Cosa','Categoria','Importo','Valuta','Cambio','Euro','Pagato da',...P.map(p=>'Parte '+p+' (€)')]];
  speseL().reverse().forEach(s=>{const e=CASSA.inEuro(s,cb),q=CASSA.quote(s),f=e/s.importo;righe.push([s.data||'',s.titolo,s.modo==='rimborso'?'rimborso':catDi(s.cat)[2],s.importo,s.valuta,s.cambio||cb,e.toFixed(2),s.paga,...P.map(p=>q[p]?(q[p]*f).toFixed(2):'')])});
  const csv=righe.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='big-in-japan-spese.csv';a.click()}
 
+/* ---------- documenti: biglietti e file del gruppo, cifrati (cifra.js) ---------- */
+let GRU=store.get('bij:gruppo',null),DOCF=[],DOCD={},RIC={},RISP={},QUI=new Set(),SBL=false,DFILE=[];
+const DTIPI={treno:['Treno','treno'],volo:['Volo','aereo'],hotel:['Alloggio','letto'],biglietto:['Ingresso','biglietto'],assicurazione:['Assicurazione','scudo'],altro:['Altro','foglio']};
+Object.assign(IP,{aereo:'<path d="M10.5 13.5 3 11l1.5-1.5 7 .5 4.5-4.5a2 2 0 0 1 3 3L14.500 13l.5 7-1.500 1.500-2.500-7.500L7 17.500V20l-1.500 1.500-1-3.500-3.500-1L2.500 15.500H5z"/>',scudo:'<path d="M12 3l7 3v5c0 5-3 8.500-7 10-4-1.500-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/>',foglio:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',piu:'<path d="M12 5v14M5 12h14"/>',matita:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',condividi:'<path d="M12 15V4M8 7l4-4 4 4M5 13v7h14v-7"/>',lucchetto:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/>'});
+const refG=p=>FB.Db.ref(FB.db,`viaggi/${GRU.ramo}/${p}`);
+const LINKG=c=>`https://angeloberardi.github.io/big-in-japan/#gruppo=${CIFRA.norma(c)}`;
+const diChi=d=>(SPU['doc-'+d.id]||{}).chi||d.chi;
+const docs=()=>[...DOCF.map(d=>({...d,fisso:true,per:[diChi(d)]})),...Object.entries(DOCD).map(([id,d])=>({...d,id,per:Object.keys(d.per||{})}))].sort((a,b)=>(a.data||'9').localeCompare(b.data||'9')||(a.parte||'').localeCompare(b.parte||'')||(a.t||0)-(b.t||0));
+const mio=d=>!d.per.length||!IO||d.per.includes(IO);
+const EVTIPO={treno:['treno'],volo:['volo'],hotel:['hotel'],bus:['treno'],evento:['biglietto'],attivita:['biglietto'],visita:['biglietto']};
+/* il documento giusto per una tappa: stesso giorno e stesso tipo, prima il mio */
+function docTappa(e){if(!GRU||e.prop)return null;const g=V.giorni[e.orig??e.d],T=EVTIPO[e.tipo]||[],L=docs().filter(d=>d.data===g.data&&T.includes(d.tipo)&&(!d.parte||d.parte===e.ora||d.parte===(e.mod?null:e.ora))&&mio(d));return L[0]||null}
+async function sblocca(codice){if(SBL)return;const c=CIFRA.norma(codice);if(c.length!==12){toast('Il codice ha 12 caratteri');return}
+ if(!crypto.subtle){toast('Aprite il sito da https per usare i documenti');return}
+ SBL=true;aggiorna();try{const k=await CIFRA.deriva(c),r=await fetch('data/documenti.bin');if(!r.ok)throw{rete:1};
+  let L;try{L=await CIFRA.decifraJ(k.chiave,new Uint8Array(await r.arrayBuffer()))}catch(e){SBL=false;aggiorna();toast('Codice non valido: controllate le lettere');return}
+  GRU={...k,codice:c};store.set('bij:gruppo',GRU);DOCF=L;collegaGruppo();sincroAndroid();toast('Documenti sbloccati su questo telefono')}catch(e){toast('Serve la rete per sbloccare la prima volta')}
+ SBL=false;renderView();if(!IO)accesso()}
+async function caricaFissi(){if(!GRU)return;try{const r=await fetch('data/documenti.bin');DOCF=await CIFRA.decifraJ(GRU.chiave,new Uint8Array(await r.arrayBuffer()));aggiorna()}catch(e){}
+ try{QUI=new Set(await CIFRA.chiavi())}catch(e){}}
+function collegaGruppo(){if(!GRU||!FB||collegaGruppo.on)return;collegaGruppo.on=true;
+ FB.Db.onValue(refG('documenti'),s=>{DOCD=s.val()||{};store.set('bij:db:documenti',DOCD);NLOAD.documenti=1;aggiorna();scaricaDoc()},()=>{});
+ FB.Db.onValue(refG('richieste'),s=>{RIC=s.val()||{};aggiorna()},()=>{})}
+/* ogni file si scarica da solo e resta sul telefono, così c'è anche senza rete */
+let SCA=false;async function scaricaDoc(){if(SCA||!GRU)return;SCA=true;try{QUI=new Set(await CIFRA.chiavi());let n=0;for(const[id,d]of Object.entries(DOCD))if(d.parti>0&&!QUI.has(id)){try{await prendi(id,d);n++}catch(e){}}
+  for(const k of QUI)if(!DOCD[k]&&NLOAD.documenti){await CIFRA.togli(k);QUI.delete(k)}if(n)aggiorna()}catch(e){}SCA=false}
+async function prendi(id,d){let s=null;try{s=await CIFRA.leggi(id)}catch(e){}if(s)return s;if(!FB)throw Error('rete');
+ const P=[];for(let n=0;n<d.parti;n++){const v=(await FB.Db.get(refG(`file/${id}/${n}`))).val();if(typeof v!=='string')throw Error('incompleto');P.push(v)}
+ s=P.join('');try{await CIFRA.metti(id,s);QUI.add(id)}catch(e){}return s}
+const contenuto=async d=>CIFRA.decifra(GRU.chiave,CIFRA.da64(await prendi(d.id,d)));
+
+/* aspetto: il treno è un biglietto giapponese, il resto una riga semplice */
+const chiSono=d=>d.per.length?`<span class="dchi">${d.per.map(n=>avatar(n,22)).join('')}</span>`:'<span class="dchi">per tutti</span>';
+function cartaTreno(L,tutti){const d=L.find(x=>x.per.includes(IO))||L[0];
+ return`<div class="kippu"><button class="ktop" data-doc="${esc(d.id)}"><span class="kd">${esc(fmt(d.data,{weekday:'long',day:'numeric',month:'long'}))}</span>
+ <span class="kst"><span><b lang="ja">${esc(d.daJa)}</b><small>${esc(d.da)}</small></span><i aria-hidden="true"></i><span><b lang="ja">${esc(d.aJa)}</b><small>${esc(d.a)}</small></span></span>
+ <span class="kora"><span><b>${esc(d.parte)}</b> parte</span><span><b>${esc(d.arriva)}</b> arriva</span><span>${esc(d.treno)}</span></span>
+ ${tutti?'':`<span class="kposto">Carrozza <b>${esc(d.carrozza)}</b> Posto <b>${esc(d.posto)}</b><em>Mostra il QR</em></span>`}</button>
+ ${tutti?`<div class="kper">${L.map(x=>`<button data-doc="${esc(x.id)}">${avatar(x.per[0],24)}<span>${esc(x.per[0])}</span><b>${esc(x.posto)}</b></button>`).join('')}</div>`:''}</div>`}
+const rigaDoc=d=>`<button class="driga" data-doc="${esc(d.id)}"><span class="dic">${ico(DTIPI[d.tipo]?.[1]||'foglio',20)}</span><span class="dtx"><b>${esc(d.titolo)}</b><small>${[d.data?corto(d.data):'',(DTIPI[d.tipo]||DTIPI.altro)[0],d.parti>0&&!QUI.has(d.id)?'da scaricare':''].filter(Boolean).map(esc).join(', ')}</small></span>${chiSono(d)}</button>`;
+function elencoDoc(L,tutti){const T={},out=[];L.forEach(d=>{if(d.fisso){const k=d.data+d.treno;if(!T[k]){T[k]=[];out.push(['t',T[k]])}T[k].push(d)}else out.push(['d',d])});return out.map(([t,x])=>t==='t'?cartaTreno(x,tutti):rigaDoc(x)).join('')}
+function boxCodice(){return`<form class="box gform" data-gform><h3>Codice del gruppo</h3><p>I biglietti sono protetti. Il codice si scrive una volta sola, poi restano su questo telefono anche senza rete.</p><input name="codice" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="ABCD-EFGH-JKLM" aria-label="Codice del gruppo" required><button class="btn pri big" type="submit" ${SBL?'disabled':''}>${SBL?'Controllo il codice…':'Sblocca i documenti'}</button></form>`}
+function vDocumenti(){const testa='<h1 class="disp" style="font-size:30px;margin:4px 0 12px">Documenti</h1>';if(!GRU)return`<div class="pad">${testa}${boxCodice()}</div>`;
+ const tutti=!IO||store.get('bij:dtutti',false),oggi=adesso(fusoOra()).data,L=docs().filter(d=>tutti||mio(d)),att=L.filter(d=>!d.data||d.data>=oggi),pas=L.filter(d=>d.data&&d.data<oggi),and=/Android/i.test(navigator.userAgent)&&!INAPP;
+ return`<div class="pad">${testa}${and?`<div class="box"><h3>Hai l'app Android?</h3><p>Passa il codice all'app con un tocco: i biglietti si aprono anche lì.</p><a class="btn pri" href="biginjapan://gruppo/${esc(GRU.codice)}">Apri nell'app</a></div>`:''}
+ <div class="ptabs" role="tablist"><button role="tab" aria-selected="${!tutti}" data-dtutti="0">I miei</button><button role="tab" aria-selected="${tutti}" data-dtutti="1">Di tutti</button></div>
+ <button class="btn pri big" data-docnuovo>${ico('piu')} Aggiungi un documento</button>
+ ${att.length?elencoDoc(att,tutti):'<p class="muted">Qui compaiono carte d\'imbarco, conferme e biglietti. Aggiungi il primo.</p>'}
+ ${pas.length?`<details class="tolte"><summary>Già usati (${pas.length})</summary>${elencoDoc(pas,tutti)}</details>`:''}
+ <div class="box" style="margin-top:24px"><h3>Fai entrare gli altri</h3><p>Manda il link agli altri cinque: sblocca i documenti sul loro telefono. Chi ha il codice vede tutti i biglietti, quindi solo a voi sei.</p><div class="codg">${esc(CIFRA.bello(GRU.codice))}</div><button class="btn pri" data-invita>${ico('condividi')} Condividi il link</button></div></div>`}
+
+/* schermo pieno: biglietto con QR oppure file */
+const ovB=()=>$('#bigl');let BIGL=null,WL=null;
+function luce1(on){const a=ANDR();try{a&&a.luminosita&&a.luminosita(on)}catch(e){}if(on&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{if(!BIGL)w.release();else WL=w}).catch(()=>{});if(!on&&WL){WL.release().catch(()=>{});WL=null}}
+function chiudiB(){BIGL=null;luce1(false);ovB().innerHTML=''}
+function apriDoc(id){const d=docs().find(x=>x.id===id),o=ovB();if(!d){toast('Documento non trovato');return}BIGL=id;o.classList.add('on');
+ const testa=t=>`<div class="btesta"><button class="bx" data-bchiudi aria-label="Chiudi">×</button><b>${esc(t)}</b></div>`;
+ if(d.fisso){luce1(true);const L=docs().filter(x=>x.fisso&&x.data===d.data);
+  o.innerHTML=`${testa(d.titolo)}<div class="bpers" role="group" aria-label="Biglietto di">${L.map(x=>`<button data-doc="${esc(x.id)}" aria-pressed="${x.id===id}">${avatar(x.per[0],30)}<small>${esc(x.per[0])}</small></button>`).join('')}</div>
+  <div class="bqr"><img src="${d.qr}" alt="QR del biglietto di ${esc(d.per[0])}"></div>
+  <div class="bposto"><span>Carrozza<b>${esc(d.carrozza)}</b></span><span>Posto<b>${esc(d.posto)}</b></span><span>Parte<b>${esc(d.parte)}</b></span></div>
+  <p class="bnota">${esc(d.treno)}, ${esc(lungo(d.data))}. Appoggia il QR al lettore dei tornelli dello shinkansen, all'ingresso e all'uscita. È anche il tuo biglietto a bordo.</p>
+  <p class="bcod">${esc(d.codice)}<br><small>Prenotazione ${esc(d.prenotazione)}</small></p>
+  <div class="acts"><button class="btn" data-borig>Biglietto originale</button>${IO?`<button class="btn" data-bposto>Cambia posto</button>`:''}<button class="btn" data-bcond>${ico('condividi')} Condividi</button></div>`;return}
+ o.innerHTML=`${testa(d.titolo)}<p class="bnota">${[d.data?lungo(d.data):'',d.per.length?'di '+d.per.join(', '):'per tutti','aggiunto da '+d.autore].filter(Boolean).map(esc).join(', ')}</p><div class="bseg"></div><div class="bfile">${d.parti>0?'<p class="muted">Apro il documento…</p>':''}</div>
+ <div class="acts">${d.parti>0?`<button class="btn" data-bcond>${ico('condividi')} Condividi</button><button class="btn" data-bapri>Apri con un'altra app</button>`:''}${IO?`<button class="btn" data-bdel>Elimina per tutti</button>`:''}</div>`;
+ if(d.cif)CIFRA.decifraJ(GRU.chiave,d.cif).then(x=>{const b=o.querySelector('.bseg');if(BIGL===id&&b&&x.nota)b.innerHTML=`<p class="bnote">${esc(x.nota)}</p>`}).catch(()=>{});
+ if(d.parti>0)mostraFile(d,o.querySelector('.bfile')).catch(()=>{if(BIGL===id)o.querySelector('.bfile').innerHTML='<p class="muted">Questo documento non è ancora sul telefono: riapritelo quando c\'è rete.</p>'})}
+async function mostraFile(d,box){const u=await contenuto(d);if(BIGL!==d.id)return;
+ if(/^image\//.test(d.mime)){luce1(true);const i=new Image();i.alt=d.titolo;i.src=URL.createObjectURL(new Blob([u],{type:d.mime}));box.innerHTML='';box.append(i);return}
+ if(d.mime==='application/pdf'){const P=await import('./vendor/pdfjs/pdf.min.mjs');P.GlobalWorkerOptions.workerSrc='vendor/pdfjs/pdf.worker.min.mjs';
+  const pdf=await P.getDocument({data:u.slice(),isEvalSupported:false}).promise;if(BIGL!==d.id)return;box.innerHTML='';luce1(true);
+  for(let n=1;n<=Math.min(pdf.numPages,20);n++){const pg=await pdf.getPage(n),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(1600,Math.max(900,box.clientWidth*Math.min(devicePixelRatio||1,3)))/v0.width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;if(BIGL!==d.id)return;box.append(c);await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise}return}
+ box.innerHTML='<p class="muted">Questo tipo di file si apre con un\'altra app.</p>'}
+const estensione=m=>({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[m]||'bin');
+async function fileDi(d){if(d.fisso){const[h,b]=d.orig.split(',');return{b64:b,mime:'image/webp',nome:`shinkansen-${d.data}-${d.posto}.webp`}}return{b64:CIFRA.b64(await contenuto(d)),mime:d.mime,nome:`${slug(d.titolo)||'documento'}.${estensione(d.mime)}`}}
+async function fuori(d,modo){try{const f=await fileDi(d),a=ANDR();if(a&&a.condividiFile){if(!(modo==='apri'?a.apriFile(f.b64,f.nome,f.mime):a.condividiFile(f.b64,f.nome,f.mime)))toast('Nessuna app sul telefono apre questo file');return}
+  const F=new File([CIFRA.da64(f.b64)],f.nome,{type:f.mime});if(modo!=='apri'&&navigator.canShare&&navigator.canShare({files:[F]})){await navigator.share({files:[F],title:d.titolo});return}
+  const l=document.createElement('a');l.href=URL.createObjectURL(F);if(modo==='apri')l.target='_blank';else l.download=f.nome;l.click()}catch(e){if(e.name!=='AbortError')toast('Non riuscito: serve la rete per scaricarlo')}}
+function cambiaPosto(d){const L=docs().filter(x=>x.fisso&&x.data===d.data),s=$('#sheet');CMID=null;s.classList.add('on');
+ s.querySelector('.sheet').innerHTML=`<h2>Di chi è il posto ${esc(d.posto)}?</h2><p class="lead">Scegliendo un nome, i due posti si scambiano per tutti.</p><div class="who">${L.map(x=>`<button data-scambia="${esc(d.id)}|${esc(x.id)}" aria-pressed="${x.id===d.id}">${avatar(x.per[0],46)}<b>${esc(x.per[0])}</b><small>${esc(x.posto)}</small></button>`).join('')}</div><button class="btn" data-chiudi>Annulla</button>`}
+async function scambia(a,b){if(a===b)return;const A=docs().find(x=>x.id===a),B=docs().find(x=>x.id===b),u=chi=>({chi,autore:IO,t:Date.now()});
+ try{await FB.Db.update(FB.ref('spunte'),{['doc-'+a]:u(B.per[0]),['doc-'+b]:u(A.per[0])});toast(`Posto ${A.posto} a ${B.per[0]}, ${B.posto} a ${A.per[0]}`)}catch(e){toast('Non salvato: riprova con la rete')}}
+
+/* aggiungere un documento */
+function formDoc(F){if(!GRU){location.hash='#documenti';toast('Prima serve il codice del gruppo');return}if(!IO){accesso();return}DFILE=F||[];CMID=null;const s=$('#sheet'),oggi=adesso(fusoOra()).data;s.classList.add('on');
+ s.querySelector('.sheet').innerHTML=`<form data-docform data-f2><h2>Aggiungi un documento</h2><p class="lead">Carta d'imbarco, biglietto o conferma. Lo vede tutto il gruppo, cifrato.</p>
+ <label class="dfile"><input type="file" name="file" multiple accept="image/*,application/pdf">${ico('foglio',22)}<span class="dfn">Scegli un file o scatta una foto</span></label>
+ <label>Cosa<input name="titolo" maxlength="120" required placeholder="es. Carta d'imbarco AZ 0792"></label>
+ <div class="cats" role="group" aria-label="Tipo">${Object.entries(DTIPI).map(([k,[n,i]],j)=>`<label><input type="radio" name="tipo" value="${k}" ${k==='volo'?'checked':''}><span>${ico(i)} ${n}</span></label>`).join('')}</div>
+ <label>Giorno<select name="data"><option value="">Senza un giorno</option>${V.giorni.map((g,i)=>`<option value="${g.data}" ${g.data===oggi?'selected':''}>${i+1} · ${esc(corto(g.data))} · ${esc(g.titolo)}</option>`).join('')}</select></label>
+ <label>Di chi è <small>nessun nome: è di tutti</small></label><div class="dper">${PERSONE.map(n=>`<label><input type="checkbox" name="per" value="${n}" ${n===IO?'checked':''}><span>${avatar(n,30)}${n}</span></label>`).join('')}</div>
+ <label>Codice o note <small>(facoltativo)</small><textarea name="nota" maxlength="1500" rows="2" placeholder="es. codice di prenotazione, gate, posto"></textarea></label>
+ <div class="acts"><button class="btn pri" type="submit">Aggiungi per tutti</button><button class="btn" type="button" data-chiudi>Annulla</button></div></form>`;nomiFile()}
+function nomiFile(){const f=$('[data-docform]');if(!f)return;f.querySelector('.dfn').textContent=DFILE.length?DFILE.map(x=>x.name).join(', '):'Scegli un file o scatta una foto';f.querySelector('.dfile').classList.toggle('ok',!!DFILE.length);
+ if(DFILE.length&&!f.titolo.value){const n=DFILE[0].name.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').trim();if(n&&!/^(img|image|screenshot|foto|\d)/i.test(n))f.titolo.value=n.slice(0,120);
+  if(/board|imbarco|pass|az ?\d/i.test(n))f.tipo.value='volo';else if(/hotel|booking/i.test(n))f.tipo.value='hotel'}}
+/* le foto grandi si riducono, abbastanza da lasciare leggibili i QR */
+async function comprimi(f){if(!/^image\//.test(f.type)||(f.size<1.5e6&&/jpeg|png|webp/.test(f.type)))return f;try{const b=await createImageBitmap(f),k=Math.min(1,2400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));return o||f}catch(e){return f}}
+async function salvaDoc(f){const b=f.querySelector('[type=submit]'),nota=f.nota.value.trim(),per={};f.querySelectorAll('[name=per]:checked').forEach(i=>per[i.value]=true);
+ if(!DFILE.length&&!nota){toast('Scegli un file oppure scrivi un codice');return}if(!FB){toast('Serve la rete: riprova tra poco');return}
+ const F=DFILE.length?DFILE:[null];b.disabled=true;let fatti=0;
+ try{for(const x of F){const id=FB.Db.push(refG('documenti')).key,o={titolo:(f.titolo.value.trim()+(F.length>1?` (${fatti+1} di ${F.length})`:'')).slice(0,120),tipo:f.tipo.value,parti:0,autore:IO,uid:FB.uid,t:Date.now()};
+   if(f.data.value)o.data=f.data.value;if(Object.keys(per).length&&Object.keys(per).length<PERSONE.length)o.per=per;if(nota)o.cif=await CIFRA.cifraJ(GRU.chiave,{nota});
+   if(x){b.textContent='Preparo il file…';const y=await comprimi(x),mime=(y.type||'application/octet-stream').toLowerCase();if(y.size>10e6){toast('Il file supera 10 MB: riducilo o fai uno screenshot');b.disabled=false;b.textContent='Aggiungi per tutti';return}
+    const s=CIFRA.b64(await CIFRA.cifra(GRU.chiave,new Uint8Array(await y.arrayBuffer()))),Z=1200000;o.mime=mime;o.dim=y.size;o.parti=Math.ceil(s.length/Z);
+    for(let n=0;n<o.parti;n++){b.textContent=`Carico ${Math.round(n/o.parti*100)}%`;await FB.Db.set(refG(`file/${id}/${n}`),s.slice(n*Z,(n+1)*Z))}
+    try{await CIFRA.metti(id,s);QUI.add(id)}catch(e){}}
+   await FB.Db.set(refG('documenti/'+id),o);fatti++}
+  DFILE=[];$('#sheet').classList.remove('on');toast('Aggiunto per tutti');if(location.hash!=='#documenti')location.hash='#documenti';else renderView()}
+ catch(e){toast('Non caricato: '+(/permission/i.test(e.code||e)?'il database non lo accetta ancora':'controlla la rete e riprova'));b.disabled=false;b.textContent='Aggiungi per tutti'}}
+async function eliminaDoc(id){const d=DOCD[id];if(!d)return;try{const u={['documenti/'+id]:null};for(let n=0;n<(d.parti||0);n++)u[`file/${id}/${n}`]=null;for(const[k]of Object.entries(u).reverse())await FB.Db.set(refG(k),null);CIFRA.togli(id).catch(()=>{});ovB().classList.remove('on');chiudiB();toast('Documento eliminato')}catch(e){toast('Non eliminato: riprova con la rete')}}
+
+/* aggiungere qualsiasi cosa, da ogni pagina */
+function menuPiu(){if(!IO){accesso();return}const s=$('#sheet'),g=filter!=null?V.giorni[filter].data:'';CMID=null;s.classList.add('on');
+ const v=(a,i,t,p)=>`<button class="pvoce" ${a}><span class="dic">${ico(i,22)}</span><span><b>${t}</b><small>${p}</small></span></button>`;
+ s.querySelector('.sheet').innerHTML=`<h2>Aggiungi</h2><div class="pmenu">${v('data-docnuovo','biglietto','Documento','Carta d\'imbarco, biglietto, conferma')}${v(`data-tappa="${g}"`,'calendario','Tappa','Già decisa: entra subito nel programma')}${v(`data-nuova="${g}|"`,'su','Proposta','Da votare con gli altri')}${v('data-spesa="nuova"','borsa','Spesa','Pagata da uno per il gruppo')}${v(`data-vaidiario="${g}"`,'matita','Pagina di diario','Com\'è andata la giornata')}${v('data-richiesta','scintille','Modifica all\'app','Scrivi cosa cambieresti o cosa non va')}</div><button class="btn" data-chiudi>Annulla</button>`}
+/* richieste per l'app: Claude le legge ogni giorno, le risposte arrivano con data/risposte.json */
+function formRichiesta(){if(!GRU){location.hash='#documenti';toast('Prima serve il codice del gruppo');return}const s=$('#sheet');CMID=null;s.classList.add('on');s.querySelector('.sheet').innerHTML=`<form data-ricform data-f2><h2>Cosa cambieresti?</h2><p class="lead">Le richieste vengono lette una volta al giorno. Se si può fare, la modifica arriva a tutti da sola.</p><label>Richiesta<textarea name="testo" maxlength="1000" rows="4" required placeholder="es. vorrei vedere i konbini vicino all'hotel"></textarea></label><div class="acts"><button class="btn pri" type="submit">Invia</button><button class="btn" type="button" data-chiudi>Annulla</button></div></form>`;setTimeout(()=>s.querySelector('textarea').focus(),50)}
+const RST={fatta:'Fatta',lavoro:'In lavorazione',no:'Non si può',domanda:'Serve un chiarimento'};
+function boxRichieste(){const L=Object.entries(RIC).map(([k,v])=>({...v,k,r:RISP[k]})).sort((a,b)=>b.t-a.t);
+ return`<h2 class="sec">Migliora l'app</h2><p class="muted" style="margin-top:-4px">Chiunque può chiedere una modifica. Quando è pronta arriva a tutti, senza reinstallare.</p>${L.length?`<ul class="lvlist">${L.slice(0,12).map(v=>`<li class="lv ric"><span>${avatar(v.autore,24)}</span><div><p>${esc(v.testo)}</p>${v.r?`<small><b>${esc(RST[v.r.stato]||'')}</b>${v.r.testo?'. '+esc(v.r.testo):''}</small>`:'<small>In attesa</small>'}</div></li>`).join('')}</ul>`:''}<button class="btn" data-richiesta>${ico('scintille')} Chiedi una modifica</button>`}
+
+/* app Android: il sito si aggiorna da solo; qui si controlla solo il contenitore */
+let AGG=null;const VERS=()=>{const a=ANDR();try{return a&&a.versione?a.versione():0}catch(e){return 0}};
+async function controllaApk(){if(!INAPP)return;if(!VERS()){AGG='vecchia';aggiorna();return}if(Date.now()-store.get('bij:apkt',0)<6*36e5&&!store.get('bij:apkn',0))return;
+ try{const j=await(await fetch('https://api.github.com/repos/AngeloBerardi/big-in-japan/releases/tags/android')).json(),n=+((j.body||'').match(/versione:\s*(\d+)/i)||[])[1]||0;store.set('bij:apkt',Date.now());store.set('bij:apkn',n>VERS()?n:0);AGG=n>VERS()?'nuova':null;if(AGG)aggiorna()}catch(e){}}
+const boxAgg=()=>!AGG?'':`<div class="box agg"><h3>${AGG==='vecchia'?'Installa l\'ultima versione dell\'app':'Aggiornamento dell\'app'}</h3><p>${AGG==='vecchia'?'È l\'ultima da scaricare a mano: da qui in poi l\'app si aggiorna da sola. I dati del gruppo restano.':'Un tocco e si aggiorna: non serve scaricare niente.'}</p>${AGG==='vecchia'?`<a class="btn pri" href="${APK}">Scarica</a>`:'<button class="btn pri" data-aggapp>Aggiorna</button>'}</div>`;
+addEventListener('bij-aggiorna',e=>{toast(e.detail==='errore'?'Aggiornamento non riuscito: riprova con una rete migliore':'Pronto: conferma l\'installazione');const b=$('[data-aggapp]');if(b){b.disabled=false;b.textContent='Aggiorna'}});
+/* «Condividi» da un'altra app Android */
+function arrivati(){const a=ANDR();if(!a||!a.condivisi)return;let L=[];try{L=JSON.parse(a.condivisi()||'[]')}catch(e){}if(!L.length)return;
+ if(L.some(x=>x.troppo))toast('Un file supera 12 MB e non è stato preso');const F=L.filter(x=>x.b64).map(x=>new File([CIFRA.da64(x.b64)],x.nome,{type:x.mime}));if(F.length){formDoc(F);return}
+ const t=L.find(x=>x.testo);if(t){const u=(t.testo.match(/https:\/\/\S+/)||[])[0]||'',n=t.testo.replace(u,'').trim().split('\n')[0].slice(0,120);apriForm(null,null,{nome:n});setTimeout(()=>{const f=$('#pform');if(f&&u)f.link.value=u},60)}}
+addEventListener('bij-condivisi',arrivati);
+document.addEventListener('click',async e=>{const t=e.target,q=s=>t.closest(s);let x;
+ if(q('#piu')){menuPiu();return}
+ if(x=q('[data-doc]')){apriDoc(x.dataset.doc);return}
+ if(q('[data-docnuovo]')){formDoc();return}
+ if(x=q('[data-tappa]')){apriForm(x.dataset.tappa||null,null,null,true);return}
+ if(x=q('[data-vaidiario]')){$('#sheet').classList.remove('on');const st=stato(),i=x.dataset.vaidiario?V.giorni.findIndex(g=>g.data===x.dataset.vaidiario):st.fase==='durante'?st.i:0;setTimeout(()=>{location.hash='#g'+(i+1);setTimeout(()=>{const f=$('[data-dform] textarea');if(f){f.scrollIntoView({block:'center'});f.focus()}},250)},60);return}
+ if(q('[data-richiesta]')){formRichiesta();return}
+ if(x=q('[data-dtutti]')){store.set('bij:dtutti',x.dataset.dtutti==='1');renderView();return}
+ if(q('[data-invita]')){const m=`Big in Japan: i biglietti e i documenti del gruppo. Apri il link, oppure scrivi nell'app questo codice: ${CIFRA.bello(GRU.codice)}\n${LINKG(GRU.codice)}`,a=ANDR();if(a&&a.condividiTesto)a.condividiTesto(m);else if(navigator.share)navigator.share({text:m}).catch(()=>{});else navigator.clipboard.writeText(m).then(()=>toast('Link copiato'));return}
+ if(q('[data-aggapp]')){const b=q('[data-aggapp]');b.disabled=true;b.textContent='Scarico…';try{ANDR().aggiornaApp(APK)}catch(e){}return}
+ if(q('[data-bchiudi]')){ovB().classList.remove('on');chiudiB();return}
+ if(BIGL&&q('#bigl')){const d=docs().find(y=>y.id===BIGL);if(!d)return;
+  if(q('[data-borig]')){const b=ovB().querySelector('.bqr'),o=b.classList.toggle('orig');b.innerHTML=`<img src="${o?d.orig:d.qr}" alt="Biglietto">`;q('[data-borig]').textContent=o?'Solo il QR':'Biglietto originale';ovB().scrollTop=0;return}
+  if(q('[data-bposto]')){ovB().classList.remove('on');chiudiB();setTimeout(()=>cambiaPosto(d),60);return}
+  if(q('[data-bcond]')){fuori(d);return}if(q('[data-bapri]')){fuori(d,'apri');return}
+  if(x=q('[data-bdel]')){if(x.dataset.sure)eliminaDoc(d.id);else{x.dataset.sure=1;x.textContent='Conferma: elimina per tutti';setTimeout(()=>{x.dataset.sure='';x.textContent='Elimina per tutti'},3500)}return}
+  if(t.closest('.bfile')){t.closest('.bfile').classList.toggle('zoom')}}
+ if(x=q('[data-scambia]')){const[a,b]=x.dataset.scambia.split('|');$('#sheet').classList.remove('on');scambia(a,b)}});
+document.addEventListener('submit',async e=>{const f=e.target;if(f.matches('[data-gform]')){e.preventDefault();sblocca(f.codice.value);return}
+ if(f.matches('[data-docform]')){e.preventDefault();salvaDoc(f);return}
+ if(f.matches('[data-ricform]')){e.preventDefault();const tx=f.testo.value.trim(),b=f.querySelector('[type=submit]');if(!tx)return;if(!FB){toast('Serve la rete: riprova tra poco');return}b.disabled=true;
+  try{await FB.Db.set(FB.Db.push(refG('richieste')),{testo:tx.slice(0,1000),autore:IO,uid:FB.uid,t:Date.now()});$('#sheet').classList.remove('on');toast('Richiesta inviata')}catch(err){b.disabled=false;toast('Non inviata: riprova tra poco')}}},true);
+document.addEventListener('change',e=>{if(e.target.matches('[data-docform] [name=file]')){DFILE=[...e.target.files];nomiFile()}});
+
 /* ---------- viste ---------- */
+function prossimoDoc(st){if(st.fase!=='durante')return'';if(!GRU)return`<a class="driga" href="#documenti"><span class="dic">${ico('lucchetto',20)}</span><span class="dtx"><b>Biglietti dello shinkansen</b><small>Scrivi il codice del gruppo per vederli</small></span></a>`;
+ const oggi=V.giorni[st.i]?.data||'',L=docs().filter(d=>d.data>oggi&&mio(d)),d=L[0];return d?`<div class="sech"><h2 class="sec">Prossimo documento</h2><a href="#documenti">Tutti</a></div>${elencoDoc([d],false)}`:''}
 function vHome(){const v=V.viaggio,s=stato(),n=diff(v.inizio,v.fine)+1,tutte=V.giorni.flatMap(g=>propDi(g.data)),aperte=tutte.filter(p=>!p.ok);
  const FO=Object.fromEntries(FASCE.map((f,i)=>[f[0],i])),attive=aperte.slice().sort((a,b)=>b.nv-a.nv||a.ng-b.ng||a.d-b.d||(FO[a.fascia||fasciaDi(a.ora)]??0)-(FO[b.fascia||fasciaDi(b.ora)]??0)||a.t-b.t);
- return`<div class="hero">${ph(v.hero,1200,'data-credit style="position:absolute;inset:0;height:auto"','hero',3,'Monte Fuji')}<div class="sh"></div><div class="tx"><h1>${esc(v.titolo)}</h1><p>${esc(v.sottotitolo)}</p><span class="pill">${esc(s.txt)}</span></div></div>
- <div class="pad"><div class="stats"><a href="#g1"><b>${n}</b><span>giorni, ${corto(v.inizio)} – ${corto(v.fine)}</span></a><a href="#piano" data-ptab="tabellone"><b>${PIANO.length}</b><span>tappe in programma</span></a><a href="#piano" data-ptab="tabellone"><b>${aperte.length}</b><span>proposte da votare</span></a><a href="#piano" data-ptab="idee"><b>${IDEE.length}</b><span>suggerimenti con schede</span></a>${(()=>{const a=biglietti().filter(o=>o.stato==='fare'&&o.fonte==='programma'),u=a.filter(o=>urgenza(o)<=7).length;return`<a href="#piano" data-ptab="prenotare" class="${a.length?'warn':''}"><b>${a.length}</b><span>biglietti da prenotare${u?`, ${u} in scadenza`:''}</span></a>`})()}</div>
- ${oggiCard()}${/Android/i.test(navigator.userAgent)&&!store.get('bij:apkno',false)?apkBox().replace('</div>',`<button class="lnk" data-apkno>Non mi serve</button></div>`):''}${votiBox()}<div class="acts" style="margin-bottom:6px">${s.fase==='durante'&&s.i>=0?`<a class="btn pri" href="#g${s.i+1}">Vai a oggi</a>`:''}<a class="btn pri" href="#piano">Pianifica insieme</a><button class="btn" data-nuova="">+ Proponi qualcosa</button></div>
+ return`<div class="hero ${s.fase==='durante'?'bassa':''}">${ph(v.hero,1200,'data-credit style="position:absolute;inset:0;height:auto"','hero',3,'Monte Fuji')}<div class="sh"></div><div class="tx"><h1>${esc(v.titolo)}</h1><p>${esc(v.sottotitolo)}</p><span class="pill">${esc(s.txt)}</span></div></div>
+ <div class="pad">${boxAgg()}${s.fase==='durante'?'':`<div class="stats"><a href="#g1"><b>${n}</b><span>giorni, ${corto(v.inizio)} – ${corto(v.fine)}</span></a><a href="#piano" data-ptab="tabellone"><b>${PIANO.length}</b><span>tappe in programma</span></a><a href="#piano" data-ptab="tabellone"><b>${aperte.length}</b><span>proposte da votare</span></a><a href="#piano" data-ptab="idee"><b>${IDEE.length}</b><span>suggerimenti con schede</span></a>${(()=>{const a=biglietti().filter(o=>o.stato==='fare'&&o.fonte==='programma'),u=a.filter(o=>urgenza(o)<=7).length;return`<a href="#piano" data-ptab="prenotare" class="${a.length?'warn':''}"><b>${a.length}</b><span>biglietti da prenotare${u?`, ${u} in scadenza`:''}</span></a>`})()}</div>`}
+ ${oggiCard()}${prossimoDoc(s)}${/Android/i.test(navigator.userAgent)&&!store.get('bij:apkno',false)?apkBox().replace('</div>',`<button class="lnk" data-apkno>Non mi serve</button></div>`):''}${votiBox()}<div class="acts" style="margin-bottom:6px">${s.fase==='durante'&&s.i>=0?`<a class="btn pri" href="#g${s.i+1}">Vai a oggi</a>`:''}<a class="btn pri" href="#piano">Pianifica insieme</a><button class="btn" data-nuova="">+ Proponi qualcosa</button></div>
  ${attive.length?`<div class="sech"><h2 class="sec">Proposte <small>${attive.length}</small></h2><a href="#piano" data-ptab="tabellone">Vedi tutte</a></div><div class="alt"><div class="ascroll pscroll">${attive.map(propMini).join('')}</div></div>`:''}
  ${(()=>{const oggi=s.fase==='durante'&&s.i>=0?V.giorni[s.i].data:null,base=oggi?IDEE.filter(x=>x.giorni.includes(oggi)):IDEE,top=base.slice().sort((a,b)=>scoreIdea(b)-scoreIdea(a)||(b.top?1:0)-(a.top?1:0)).slice(0,8);
   return`<h2 class="sec">Suggerimenti</h2><p class="muted" style="margin-top:-4px">${oggi?'Le 8 idee migliori per oggi.':'Le 8 migliori tra le '+IDEE.length+' raccolte da guide e recensioni; sotto ognuna, i giorni in cui ci sta.'} <a href="#piano" data-ptab="idee">Vedi tutti i ${IDEE.length} →</a></p>`+rigaIdee(top,oggi?'Per oggi':IDEE.some(x=>reaz(x.id).su.length)?'I più votati':'I più consigliati')})()}
  <h2 class="sec">Giorno per giorno</h2><div class="days">${V.giorni.map((g,i)=>{const np=propDi(g.data).filter(p=>!p.ok).length;return`<a class="dc ${s.fase==='durante'&&s.i===i?'today':''}" href="#g${i+1}" style="--c:${col(i)}">${ph(g.cover,300,'',g.scena,i+1,g.titolo).replace('</div>',`<span class="n">${i+1}</span></div>`)}<div><small>${esc(fmt(g.data,{weekday:'short',day:'numeric',month:'short'}))} · ${esc(g.citta||'')}</small><strong>${esc(g.titolo)}</strong><em>${tappe(i).length} tappe${np?` · <b class="np">${np} da votare</b>`:''}</em></div></a>`}).join('')}</div>
  <p class="foot">Foto da Wikipedia e Wikimedia Commons. Mappe © OpenStreetMap, OpenFreeMap, OpenMapTiles, Esri, GSI Japan, OpenTopoMap, CyclOSM.</p></div>`}
-function vGiorno(i){const g=V.giorni[i],now=adesso(V.viaggio.fuso),live=now.data===g.data,T=tappe(i),P=propDi(g.data).filter(p=>!p.ok);let next=false;
+function vGiorno(i){const g=V.giorni[i],now=adesso(fusoOra()),live=now.data===g.data,T=tappe(i),P=propDi(g.data).filter(p=>!p.ok);let next=false;
  const LEGS=legsGiorno(i);
  const blocchi=FASCE.map(([k,nome])=>{const ts=T.filter(e=>fasciaDi(e.ora)===k),ps=P.filter(p=>(p.fascia||'mattina')===k||(!p.fascia&&k==='mattina'));
   const stops=ts.map(e=>{let c='';if(live&&!next&&(e.fine&&/^\d\d:\d\d$/.test(e.fine)?e.fine:e.ora)>=now.ora){c='next';next=true}return(LEGS[e.id]||'')+stopCard(e,c)}).join('');
@@ -621,7 +790,7 @@ function vGiorno(i){const g=V.giorni[i],now=adesso(V.viaggio.fuso),live=now.data
  return`<div style="--c:${col(i)}"><div class="cover">${ph(g.cover,1200,'data-credit style="position:absolute;inset:0;height:auto"',g.scena,i+1,g.titolo)}<div class="sh"></div><div class="tx"><small>Giorno ${i+1} · ${esc(lungo(g.data))}</small><h1>${esc(g.titolo)}</h1></div></div>
  <nav class="daynav" aria-label="Giornate">${V.giorni.map((x,k)=>`<a href="#g${k+1}" style="--c:${col(k)}" ${k===i?'aria-current="page"':''}>${k+1} · ${esc(corto(x.data))}${propDi(x.data).some(p=>!p.ok)?' •':''}</a>`).join('')}</nav>
  <div class="pad">${meteoRiga(g)}<p class="lead">${esc(g.riassunto||'')}</p>${sondaggio(g,i)}${(()=>{const n=ideeDi(g.data).length,c=ideeDi(g.data,null,true).length;return n?`<div class="daytools"><span>${n-c} alternative e ${c} posti dove mangiare per questo giorno</span><a href="#mappa" data-giornomappa="${i}">Percorso sulla mappa</a>${IO?`<button class="lnk2" data-ottimizza="${i}">Ordine con meno strada</button>`:''}<a href="#diario" data-goto="diario">Diario</a>${['2027-01-03','2027-01-08'].includes(g.data)?`<button class="lnk2" data-fujiday="${i}">Il Fuji dal finestrino, in 3D</button>`:''}${c?'<a href="#mangiare" data-goto="mangiare">Dove mangiare</a>':''}</div>`:''})()}${(g.avvisi||[]).map(a=>`<div class="alert"><b>Da sapere:</b> ${esc(a)}</div>`).join('')}
- ${propStato==='errore'?`<div class="alert"><span title="${esc(propErr)}">Proposte e voti non raggiungibili in questo momento: si vede solo il programma</span></div>`:''}
+ ${propStato==='errore'?`<div class="alert"><span title="${esc(propErr)}">${COPIA?'Senza rete: vedi l\'ultima copia salvata sul telefono':'Proposte e voti non raggiungibili in questo momento: si vede solo il programma'}</span></div>`:''}
  ${blocchi}${(()=>{const N=nascoste(i);return N.length?`<details class="tolte"><summary>${N.length} ${N.length===1?'tappa tolta':'tappe tolte'} dal programma</summary>${N.map(e=>`<div class="tolta"><span><b>${esc(e.ora||'')}</b> ${esc(e.titolo)} <small>da ${esc(e.mod.autore||'')}</small></span><button class="btn sm" data-rimetti="${esc(rid(e))}">Rimetti</button></div>`).join('')}</details>`:''})()}${mangiare}${diarioGiorno(g,i)}${g.pernotto?`<div class="sleep">Si dorme a <b>${esc(g.pernotto)}</b></div>`:''}
  <div class="acts" style="margin-top:16px">${i>0?`<a class="btn" href="#g${i}">← Giorno ${i}</a>`:''}${i<V.giorni.length-1?`<a class="btn" href="#g${i+2}">Giorno ${i+2} →</a>`:''}<a class="btn" href="#piano">Vista d'insieme</a></div></div></div>`}
 function vPiano(){if(PT!=='tabellone')return`<div class="pad"><h1 class="disp" style="font-size:30px;margin:4px 0 4px">Pianifica insieme</h1>${vListe()}</div>`;return`<div class="pad"><h1 class="disp" style="font-size:30px;margin:4px 0 4px">Pianifica insieme</h1>${vListe()}<p class="lead">Tutte le giornate come nel taccuino: in nero il programma, a colori le proposte con i loro pollici. Tocca per aprire, + per proporre.</p>
@@ -636,27 +805,28 @@ function vFonti(){const cur=document.documentElement.dataset.font||'viaggio';
 function scegliFont(k){const F=window.CARATTERI;if(!F||!F[k])return;store.set('bij:font',k);document.documentElement.dataset.font=k;const l=$('#fontlink');if(l)l.href='https://fonts.googleapis.com/css2?family='+F[k]+'&display=swap';$$('[data-font]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.font===k))}
 function vInfo(){const inf=V.info,per=V.viaggio.persone||1,tot={};V.giorni.forEach(g=>g.eventi.forEach(e=>{const c=e.valuta||'JPY';tot[c]=(tot[c]||0)+(e.costo||0)+(e.costoPersona||0)*per}));
  const pren=V.giorni.flatMap(g=>g.eventi).filter(e=>e.fonte==='prenotato'&&(e.costo||e.tipo==='volo'));
- return`<div class="pad">${apkBox()}<div class="offline"><h3>Senza rete in Giappone</h3><p>Salva sul telefono foto, mappe delle zone delle tappe e programma, così l'app funziona anche in metro o senza dati.${store.get('bij:offline',0)?` Ultimo salvataggio: ${new Date(store.get('bij:offline',0)).toLocaleDateString('it-IT')}.`:''}</p><button class="btn pri" data-offline>Prepara per il viaggio</button> <span id="offst" class="muted"></span></div><h2 class="sec" style="margin-top:4px">Prenotazioni</h2>${pren.map(e=>`<div class="box" style="--c:${col(e.d)}"><small style="color:var(--c);font-weight:700">Giorno ${e.d+1} · ${esc(corto(V.giorni[e.d].data))}${e.ora?' · '+esc(e.ora):''}</small><h3>${esc(e.titolo)}</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">${esc(e.note||'')}</p><div class="acts">${e.costo?`<span class="tg">${soldi(e.costo,e.valuta||'JPY')}</span>`:''}<a class="btn" href="${gmap(e)}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="#g${e.d+1}">Giorno ${e.d+1}</a></div></div>`).join('')}
+ return`<div class="pad">${boxAgg()}${apkBox()}<div class="offline"><h3>Senza rete in Giappone</h3><p>Salva sul telefono foto, mappe delle zone delle tappe e programma, così l'app funziona anche in metro o senza dati.${store.get('bij:offline',0)?` Ultimo salvataggio: ${new Date(store.get('bij:offline',0)).toLocaleDateString('it-IT')}.`:''}</p><button class="btn pri" data-offline>Prepara per il viaggio</button> <span id="offst" class="muted"></span></div><h2 class="sec" style="margin-top:4px">Prenotazioni</h2>${pren.map(e=>`<div class="box" style="--c:${col(e.d)}"><small style="color:var(--c);font-weight:700">Giorno ${e.d+1} · ${esc(corto(V.giorni[e.d].data))}${e.ora?' · '+esc(e.ora):''}</small><h3>${esc(e.titolo)}</h3><p style="margin:0 0 6px;color:var(--muted);font-size:14px">${esc(e.note||'')}</p><div class="acts">${e.costo?`<span class="tg">${soldi(e.costo,e.valuta||'JPY')}</span>`:''}<a class="btn" href="${gmap(e)}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="#g${e.d+1}">Giorno ${e.d+1}</a></div></div>`).join('')}
  <div class="box"><h3>Spese inserite</h3><p style="margin:0">${Object.entries(tot).filter(x=>x[1]).map(([c,v])=>`<b class="disp" style="font-size:24px">${soldi(v,c)}</b>`).join(' + ')}</p><p style="margin:6px 0 0;color:var(--muted);font-size:13px">${esc(V.viaggio.notaCosti)}</p></div>
  <h2 class="sec">Da sapere</h2><div class="box"><dl class="kv">${inf.pratiche.map(p=>`<dt>${esc(p.voce)}</dt><dd>${esc(p.valore)}</dd>`).join('')}</dl></div>
  <h2 class="sec">Contatti utili</h2><div class="box"><dl class="kv">${inf.contatti.map(c=>`<dt>${esc(c.nome)}<br><small>${esc(c.ruolo||'')}</small></dt><dd><a href="tel:${esc(c.tel.replace(/\s/g,''))}">${esc(c.tel)}</a>${c.email?`<br><small>${esc(c.email)}</small>`:''}</dd>`).join('')}</dl></div>
  <h2 class="sec">Liste e diario</h2><div class="acts"><a class="btn" href="#piano" data-ptab="prima">Prima di partire</a><a class="btn" href="#piano" data-ptab="prenotare">Da prenotare</a><a class="btn" href="#piano" data-ptab="valigia">Valigia</a>${V.viaggio.album?`<a class="btn pri" href="${esc(V.viaggio.album)}" target="_blank" rel="noopener">Album Google Foto</a>`:''}</div>
+ ${boxRichieste()}
  ${vFonti()}
- <h2 class="sec">Link</h2><div class="acts"><a class="btn" href="${esc(V.mymap)}" target="_blank" rel="noopener">Mappa Big In Japan</a></div><p class="foot">${esc(inf.note)} Le spunte restano su questo telefono.</p></div>`}
+ <h2 class="sec">Link</h2><div class="acts"><a class="btn" href="${esc(V.mymap)}" target="_blank" rel="noopener">Mappa Big In Japan</a></div><p class="foot">${esc(inf.note)} Le spunte della valigia restano su questo telefono.${VERS()?` Versione dell'app ${VERS()}.`:''}</p></div>`}
 
 /* ---------- form proposta (foglio) ---------- */
 let NUOVA={};
-function apriForm(data,fascia,pos){NUOVA={lat:pos?.lat??null,lng:pos?.lng??null};if(!IO){accesso();return}
+function apriForm(data,fascia,pos,diretta){NUOVA={lat:pos?.lat??null,lng:pos?.lng??null};if(!IO){accesso();return}
  const s=$('#sheet');s.classList.add('on');const gi=data?V.giorni.findIndex(g=>g.data===data):(filter??0);
- s.querySelector('.sheet').innerHTML=`<form id="pform"><h2>Proponi qualcosa</h2><p class="lead">${avatar(IO,22)} a nome di ${esc(IO)}</p>
+ s.querySelector('.sheet').innerHTML=`<form id="pform"><h2>${diretta?'Aggiungi una tappa':'Proponi qualcosa'}</h2><p class="lead">${diretta?'Entra subito nel programma di tutti.':`${avatar(IO,22)} a nome di ${esc(IO)}`}</p>
  <div class="row2b"><label>Giorno<select name="data">${V.giorni.map((g,i)=>`<option value="${g.data}" ${i===gi?'selected':''}>${i+1} · ${esc(corto(g.data))} · ${esc(g.titolo)}</option>`).join('')}</select></label>
- <label>Quando<select name="fascia">${FASCE.map(([k,n])=>`<option value="${k}" ${k===(fascia||'mattina')?'selected':''}>${n}</option>`).join('')}</select></label></div>
+ ${diretta?'<label>Ora<input type="time" name="ora" step="300" required><input type="hidden" name="fascia" value=""></label>':`<label>Quando<select name="fascia">${FASCE.map(([k,n])=>`<option value="${k}" ${k===(fascia||'mattina')?'selected':''}>${n}</option>`).join('')}</select></label>`}</div>
  <label>Cosa<input name="titolo" maxlength="120" required placeholder="es. Ramen da Ichiran" value="${esc(pos?.nome||'')}"></label>
  <label>Dove <small>cerca il posto, oppure incolla un link di Google Maps</small><input name="luogo" maxlength="120" autocomplete="off" placeholder="Cerca un luogo…" value="${esc(pos?.luogo||'')}"></label><div class="sugg" id="sugg"></div>
  <div class="posok" id="posok">${NUOVA.lat!=null?'Posizione impostata sulla mappa':'Nessuna posizione: verrà usata la ricerca di Google'}</div>
  <label>Link Google Maps <small>(facoltativo)</small><input name="link" maxlength="600" placeholder="https://maps.app.goo.gl/…"></label>
  <label>Perché <small>prezzo, orari, consigli</small><textarea name="nota" maxlength="600"></textarea></label>
- <div class="acts"><button class="btn pri" type="submit">Pubblica la proposta</button><button class="btn" type="button" data-chiudi>Annulla</button></div></form>`;
+ <div class="acts"><button class="btn pri" type="submit">${diretta?'Aggiungi al programma':'Pubblica la proposta'}</button><button class="btn" type="button" data-chiudi>Annulla</button></div></form>`;
  setTimeout(()=>s.querySelector('[name=titolo]').focus(),50)}
 function cercaLuoghi(qs,cb){clearTimeout(cercaLuoghi.t);if(qs.length<3){cb([]);return}cercaLuoghi.t=setTimeout(()=>{const c=map?map.getCenter():{lat:35.68,lng:139.76};
  fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(qs)}&limit=6&lat=${c.lat}&lon=${c.lng}`).then(r=>r.json()).then(j=>cb(j.features.map(f=>({nome:f.properties.name||qs,dove:[f.properties.district,f.properties.city,f.properties.country].filter(Boolean).join(', '),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]})))).catch(()=>cb([]))},350)}
@@ -680,11 +850,12 @@ $('#sheet').addEventListener('click',async e=>{const pb=e.target.closest('[data-
  if(e.target.closest('[data-spdel]')){const k=$('#sform').dataset.k;if(k&&confirm('Eliminare questa spesa per tutti?')){try{await salva('spese/'+k,null);$('#sheet').classList.remove('on');toast('Spesa eliminata')}catch(err){toast('Non eliminata')}}}});
 $('#sheet').addEventListener('submit',async e=>{const mf=e.target.closest('#mform');if(!mf)return;e.preventDefault();const o={ora:mf.ora.value};const k=mf.dataset.rid,e0=PIANO.concat(grezze()).find(x=>rid(x)===k);
  if(e0&&V.giorni[e0.orig??e0.d]&&mf.data.value!==V.giorni[e0.orig??e0.d].data)o.data=mf.data.value;else if(MOD[k]&&MOD[k].data)o.data=mf.data.value;$('#sheet').classList.remove('on');await salvaMod(k,o)});
-$('#sheet').addEventListener('submit',async e=>{if(e.target.closest('[data-cform]')||e.target.closest('[data-eform]')||e.target.closest('#mform')||e.target.closest('#sform'))return;e.preventDefault();const f=e.target,o={autore:IO,uid:FB?.uid,t:Date.now(),titolo:f.titolo.value.trim()};if(!o.titolo)return;if(!FB){toast('Proposte non collegate: riprova tra poco');return}
+$('#sheet').addEventListener('submit',async e=>{if(e.target.closest('[data-cform]')||e.target.closest('[data-eform]')||e.target.closest('#mform')||e.target.closest('#sform')||e.target.dataset.f2!=null)return;e.preventDefault();const f=e.target,o={autore:IO,uid:FB?.uid,t:Date.now(),titolo:f.titolo.value.trim()};if(!o.titolo)return;if(!FB){toast('Proposte non collegate: riprova tra poco');return}
  for(const k of['luogo','nota','fascia']){const v=f[k].value.trim();if(v)o[k]=v.slice(0,k==='nota'?600:120)}
+ if(f.elements.ora){o.ora=f.elements.ora.value;o.fascia=fasciaDi(o.ora);o.ok=true}
  const lk=f.link.value.trim();if(/^https:\/\//.test(lk))o.link=lk;if(NUOVA.lat!=null){o.lat=+NUOVA.lat.toFixed(6);o.lng=+NUOVA.lng.toFixed(6)}
  const b=f.querySelector('[type=submit]');b.disabled=true;
- try{await FB.Db.set(FB.Db.push(FB.ref('proposte/'+f.data.value)),o);if(f.dataset.lst)salva(`liste/${f.dataset.lst}/fatto`,true).catch(()=>{});$('#sheet').classList.remove('on');toast('Proposta pubblicata');const i=V.giorni.findIndex(g=>g.data===f.data.value);if(location.hash!=='#mappa')location.hash='#g'+(i+1)}catch(err){toast('Non salvata: '+(err.code||err));b.disabled=false}});
+ try{await FB.Db.set(FB.Db.push(FB.ref('proposte/'+f.data.value)),o);if(f.dataset.lst)salva(`liste/${f.dataset.lst}/fatto`,true).catch(()=>{});$('#sheet').classList.remove('on');toast(o.ok?'Tappa aggiunta al programma':'Proposta pubblicata');const i=V.giorni.findIndex(g=>g.data===f.data.value);if(location.hash!=='#mappa')location.hash='#g'+(i+1)}catch(err){toast('Non salvata: '+(err.code||err));b.disabled=false}});
 
 /* ---------- mappa: MapLibre + OpenFreeMap e altre basi senza chiave ---------- */
 const OFM='https://tiles.openfreemap.org/styles/',GLYPHS='https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
@@ -1048,7 +1219,7 @@ $('#bloc').addEventListener('click',()=>{if(watchId!=null){navigator.geolocation
  watchId=navigator.geolocation.watchPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};if(!meMk){const el=document.createElement('div');el.className='me';meMk=new maplibregl.Marker({element:el}).setLngLat([ME.lng,ME.lat]).addTo(map)}else meMk.setLngLat([ME.lng,ME.lat]);
   if(primo){map.flyTo({center:[ME.lng,ME.lat],zoom:16});primo=false}vicino(ME)},()=>{$('#bloc').classList.remove('on');watchId=null;vicino(null,'Posizione non disponibile: consentitela al browser per questo sito.')},{enableHighAccuracy:true,maximumAge:15000})});
 function vicino(pos,msg){const n=$('#near');n.classList.add('on');if(!pos){n.innerHTML=`<button class="x" aria-label="Chiudi">×</button>${esc(msg)}`;return}
- const v=vicina(pos.lat,pos.lng),s=stato(),now=adesso(V.viaggio.fuso),pool=s.fase==='durante'&&s.i>=0?tappe(s.i).filter(e=>e.lat!=null&&(e.ora||'')>=now.ora):evMappa();
+ const v=vicina(pos.lat,pos.lng),s=stato(),now=adesso(fusoOra()),pool=s.fase==='durante'&&s.i>=0?tappe(s.i).filter(e=>e.lat!=null&&(e.ora||'')>=now.ora):evMappa();
  const nx=pool.length?(s.fase==='durante'?pool[0]:pool.slice().sort((a,b)=>km(pos.lat,pos.lng,a.lat,a.lng)-km(pos.lat,pos.lng,b.lat,b.lng))[0]):null;
  n.innerHTML=`<button class="x" aria-label="Chiudi">×</button>${v?`<div>Stazione più vicina: <b>${nomeSt(v.s)}</b>, ${piedi(v.d)} min a piedi${v.s.l.length?' · '+linee(v.s):''}. <a href="${arrivo({lat:v.s.lat,lng:v.s.lon},pos)}" target="_blank" rel="noopener">Portami lì</a></div>`:'<div>Nessuna stazione qui vicino.</div>'}${nx?`<div style="margin-top:6px">${s.fase==='durante'?'Prossima tappa':'Tappa più vicina'}: <b>${esc(nx.titolo)}</b> (${km(pos.lat,pos.lng,nx.lat,nx.lng).toFixed(1)} km). <a href="${arrivo(nx,pos)}" target="_blank" rel="noopener">Come arrivarci</a></div>`:''}`}
 $('#near').addEventListener('click',e=>{if(e.target.closest('.x'))$('#near').classList.remove('on')});
@@ -1061,7 +1232,7 @@ function vaiGiorno(f){try{map&&map.getSource('prova')&&map.getSource('prova').se
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-dn]');if(!b)return;const n=V.giorni.length;let f=filter==null?(+b.dataset.dn>0?0:null):filter+(+b.dataset.dn);if(f!=null&&f<0)f=null;if(f!=null&&f>=n)f=n-1;vaiGiorno(f)});
 $('#chips').addEventListener('change',e=>{if(e.target.id!=='dsel')return;vaiGiorno(e.target.value===''?null:+e.target.value)});
 function renderView(){const h=location.hash.slice(1)||'home',m=h.match(/^g(\d+)$/);let html;
- if(m){const i=Math.min(Math.max(+m[1]-1,0),V.giorni.length-1);filter=i;html=vGiorno(i)}else if(h==='info')html=vInfo();else if(h==='spese'){html=vSpese();aggiornaCambio(false)}else if(h==='piano'){html=vPiano()}else{if(h!=='mappa')filter=null;html=vHome()}
+ if(m){const i=Math.min(Math.max(+m[1]-1,0),V.giorni.length-1);filter=i;html=vGiorno(i)}else if(h==='info')html=vInfo();else if(h==='spese'){html=vSpese();aggiornaCambio(false)}else if(h==='piano'){html=vPiano()}else if(h==='documenti')html=vDocumenti();else{if(h!=='mappa')filter=null;html=vHome()}
  const SQ='#view .ascroll,#view .ptabs,#view .daynav,#view .cats',side=$('#side'),keep=renderView.h===h?{y:side.scrollTop,x:$$(SQ).map(e=>e.scrollLeft),d:$$('#view details').map(d=>d.open)}:null;
  $('#view').innerHTML=html;riempiFoto($('#view'));
  if(keep){$$(SQ).forEach((e,i)=>{if(keep.x[i])e.scrollLeft=keep.x[i]});$$('#view details').forEach((d,i)=>{if(keep.d[i]!=null)d.open=keep.d[i]});side.scrollTop=keep.y}
@@ -1071,7 +1242,7 @@ function statProp(p){const n=ncom(p.id),nv=reaz(p.id,p.voti).su.length,nw=nuovo(
 function aggiornaRbar(){document.querySelectorAll('[data-nv]').forEach(e=>{const p=PROP[e.dataset.nvl]?.[e.dataset.nv];if(p)e.innerHTML=statProp({...p,id:e.dataset.nv})});
 document.querySelectorAll('.rbar[data-rid]').forEach(b=>{const id=b.dataset.rid,leg=b.dataset.leg;let legacy=null;if(leg){const j=leg.indexOf('|');legacy=PROP[leg.slice(0,j)]?.[leg.slice(j+1)]?.voti||null}
  const t=document.createElement('div');t.innerHTML=rbar(id,legacy,leg||null);const n=t.firstElementChild;if(n&&n.outerHTML!==b.outerHTML)b.replaceWith(n)})}
-function route(){daNotifica();const h=location.hash.slice(1)||'home';document.body.classList.toggle('mapmode',h==='mappa');
+function route(){const mg=location.hash.match(/^#gruppo=([A-Za-z0-9-]+)/);if(mg){history.replaceState(history.state,'','#documenti');sblocca(mg[1])}daNotifica();const h=location.hash.slice(1)||'home';document.body.classList.toggle('mapmode',h==='mappa');
  $$('.top a.tab').forEach(a=>a.toggleAttribute('aria-current',a.hash.slice(1)===(h.match(/^g\d+$/)?'home':h)));
  $$('#bnav a').forEach(a=>a.toggleAttribute('aria-current',a.hash.slice(1)===(h.match(/^g\d+$/)?'home':h)));
  if(h==='mappa'){chips();if(map){map.resize();disegna(!route.fit);route.fit=true}return}
@@ -1086,7 +1257,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  const vv=t.closest('[data-vvis]');if(vv){VVIS=vv.dataset.vvis;store.set('bij:vvis',VVIS);renderView();return}
  const cbt=t.closest('[data-cambio]');if(cbt){if(cbt.dataset.cambio==='agg')aggiornaCambio(true);else{const v=prompt('Quanti yen per 1 euro?',String(cambioOra()));const n=+String(v||'').replace(',','.');if(n>0&&n<1000){const o={valore:n,t:Date.now(),fonte:'scritto da '+(IO||'')};store.set('bij:cambio',o);if(FB&&IO)salva('cassa/cambio',{...o,autore:IO}).catch(()=>toast('Non salvato'));else{CAMBIO=o;renderView()}}}return}
  const sd=t.closest('[data-salda]');if(sd){if(!IO||!FB){accesso();return}const[da,a,e]=sd.dataset.salda.split('|');if(!confirm(`${da} ha dato ${eur(+e)} a ${a}?`))return;
-  try{await FB.Db.set(FB.Db.push(FB.ref('spese')),{titolo:'Rimborso',importo:+e,valuta:'EUR',paga:da,per:{[a]:1},modo:'rimborso',data:adesso(V.viaggio.fuso).data,cat:'altro',cambio:cambioOra(),autore:IO,uid:FB.uid,t:Date.now()});toast('Rimborso registrato')}catch(err){toast('Non salvato: '+(err.code||err))}return}
+  try{await FB.Db.set(FB.Db.push(FB.ref('spese')),{titolo:'Rimborso',importo:+e,valuta:'EUR',paga:da,per:{[a]:1},modo:'rimborso',data:adesso(fusoOra()).data,cat:'altro',cambio:cambioOra(),autore:IO,uid:FB.uid,t:Date.now()});toast('Rimborso registrato')}catch(err){toast('Non salvato: '+(err.code||err))}return}
  if(t.closest('[data-csv]')){csvSpese();return}
  const bs=t.closest('[data-bst]');if(bs){if(!IO){accesso();return}const j=bs.dataset.bst.lastIndexOf('|'),k=bs.dataset.bst.slice(0,j),st=bs.dataset.bst.slice(j+1);
   try{await salva('spunte/'+k,{...(SPU[k]||{}),stato:st,fatto:st==='fatto'||st==='pagato',chi:(SPU[k]||{}).chi||(st!=='no'?IO:''),autore:IO,t:Date.now()});
@@ -1153,8 +1324,8 @@ $('#view').addEventListener('change',async e=>{const i=e.target;
  if(i.dataset.sfatto!=null){if(!IO){accesso();i.checked=!i.checked;return}const k=i.dataset.sfatto;try{await salva('spunte/'+k,{...(SPU[k]||{}),fatto:i.checked,autore:IO,t:Date.now()})}catch(err){toast('Non salvato')}return}
  if(!i.dataset.k)return;const ck=store.get('bij:'+i.dataset.k,{});ck[i.dataset.i]=i.checked;store.set('bij:'+i.dataset.k,ck)});
 /* tasto indietro del telefono: chiude la finestra aperta (schede, notifiche, accesso, menu Vista) invece di uscire */
-(()=>{const OV=['#sheet','#login','#lpanel'],chiudi=sel=>{const o=$(sel);if(!o||!o.classList.contains('on'))return;o.classList.remove('on');
-  if(sel==='#sheet'){CMID=null;aggiorna()}if(sel==='#lpanel')$('#blayers').classList.remove('on')};
+(()=>{const OV=['#sheet','#login','#lpanel','#bigl'],chiudi=sel=>{const o=$(sel);if(!o||!o.classList.contains('on'))return;o.classList.remove('on');
+  if(sel==='#sheet'){CMID=null;aggiorna()}if(sel==='#lpanel')$('#blayers').classList.remove('on');if(sel==='#bigl')chiudiB()};
  let mio=0,daBack=false;
  const obs=new MutationObserver(()=>{const n=OV.filter(q=>$(q)&&$(q).classList.contains('on')).length;
   if(n>mio){history.pushState({ov:Date.now()},'',location.href)}
@@ -1163,13 +1334,13 @@ $('#view').addEventListener('change',async e=>{const i=e.target;
  OV.forEach(q=>{const o=$(q);if(o)obs.observe(o,{attributes:true,attributeFilter:['class']})});
  addEventListener('popstate',()=>{const aperto=[...OV].reverse().find(q=>$(q)&&$(q).classList.contains('on'));if(aperto){daBack=true;chiudi(aperto)}});
 })();
-if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar,propDi,altDi,durProp,setProp(o){PROP=o;aggiorna()}};
+if(location.hostname==='localhost')window.T={get map(){return map},get ALT(){return ALT},get PS(){return PS},get CIELO(){return CIELO},get filter(){return filter},seleziona,tappe,aggiorna,aggiornaRbar,propDi,altDi,durProp,setProp(o){PROP=o;aggiorna()},docs,sblocca,controllaApk,get GRU(){return GRU},setFB(o){FB=o;collegaGruppo()},setDoc(o){DOCD=o;aggiorna()}};
 addEventListener('hashchange',route);addEventListener('resize',()=>map&&map.resize());
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sheet').classList.remove('on');CMID=null;$('#login').classList.remove('on')}});
 
-Promise.all([fetch('data/viaggio.json',{cache:'no-cache'}).then(r=>r.json()),fetch('data/stazioni.json').then(r=>r.json()).catch(()=>null),fetch('data/idee.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({idee:[]}))]).then(([v,s,id])=>{V=v;ST=s;IDEE=id.idee||[];IDEE.forEach(x=>IDX[x.id]=x);prepara();ricalcola();document.title=V.viaggio.titolo;utente();
+Promise.all([fetch('data/viaggio.json',{cache:'no-cache'}).then(r=>r.json()),fetch('data/stazioni.json').then(r=>r.json()).catch(()=>null),fetch('data/idee.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({idee:[]}))]).then(([v,s,id])=>{V=v;ST=s;IDEE=id.idee||[];IDEE.forEach(x=>IDX[x.id]=x);prepara();daCopia();ricalcola();document.title=V.viaggio.titolo;utente();
  try{initMap()}catch(e){$('#map').innerHTML='<p style="padding:20px">La mappa non si è avviata su questo browser.</p>'}
- if(!location.hash){const st=stato();if(st.fase==='durante'&&st.i>=0)history.replaceState(null,'','#g'+(st.i+1))}route();avviaFB();caricaMeteo();nBadge();sincroAndroid();pianificaPromemoria();if(!IO)setTimeout(accesso,700)})
+ if(!location.hash){const st=stato();if(st.fase==='durante'&&st.i>=0)history.replaceState(null,'','#g'+(st.i+1))}route();caricaFissi();avviaFB();controllaApk();arrivati();fetch('data/risposte.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{RISP=j;aggiorna()}).catch(()=>{});caricaMeteo();nBadge();sincroAndroid();pianificaPromemoria();if(!IO)setTimeout(accesso,700)})
  .catch(()=>{$('#view').innerHTML='<div class="pad">Il programma non si è caricato. Controllate la connessione e ricaricate.</div>'});
 if('serviceWorker' in navigator&&location.protocol==='https:'){const hadSW=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
@@ -1178,13 +1349,13 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){const hadSW=!!nav
 /* ---------- notifiche: attività del gruppo, promemoria del programma, impostazioni ----------
    Nessun dato nuovo nel database: le novità si ricavano da ciò che arriva (proposte, commenti, voti, programma, spese, diario)
    e ogni telefono ricorda in localStorage cosa ha già visto. Sul telefono: Notification API nel browser, ponte BIJAndroid nell'app. */
-const NPREF0={proposte:true,commenti:'tutti',voti:true,programma:true,spese:true,diario:true,promemoria:15,mattino:true,silenzio:true};
+const NPREF0={proposte:true,commenti:'tutti',voti:true,programma:true,spese:true,diario:true,documenti:true,promemoria:15,mattino:true,silenzio:true};
 const npref=()=>({...NPREF0,...store.get('bij:npref',{})});
-const NCAT={proposte:['Proposte','stella'],commenti:['Commenti','fumetto'],voti:['Mi piace','su'],programma:['Programma','calendario'],spese:['Spese','borsa'],diario:['Diario','foto'],promemoria:['Promemoria','orologio']};
+const NCAT={proposte:['Proposte','stella'],commenti:['Commenti','fumetto'],voti:['Mi piace','su'],programma:['Programma','calendario'],spese:['Spese','borsa'],diario:['Diario','foto'],documenti:['Documenti','biglietto'],promemoria:['Promemoria','orologio']};
 IP.fumetto='<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/>';IP.orologio='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
 IP.campana='<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>';IP.ingranaggio='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 0 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>';
 const NLOAD={};const ANDR=()=>typeof BIJAndroid!=='undefined'?BIJAndroid:null;
-const NPRONTA={proposte:['proposte'],programma:['proposte','modifiche'],commenti:['commenti','proposte'],voti:['reazioni','proposte','commenti'],spese:['spese'],diario:['diario']};
+const NPRONTA={proposte:['proposte'],programma:['proposte','modifiche'],commenti:['commenti','proposte'],voti:['reazioni','proposte','commenti'],spese:['spese'],diario:['diario'],documenti:['documenti']};
 function vaiDi(id){const x=IDX[id];if(x)return'i/'+x.id;for(const[g,o]of Object.entries(PROP))if(o&&o[id])return`p/${g}/${id}`;const e=grezze().find(e=>rid(e)===id);return e?'g'+(e.d+1):'home'}
 function fatti(){if(!IO)return[];const out=[],mie=new Set(),dis=new Set(),gi=g=>V.giorni.findIndex(x=>x.data===g);
  for(const[g,o]of Object.entries(PROP))for(const[id,p]of Object.entries(o||{}))if(p&&p.autore===IO)mie.add(id);
@@ -1200,6 +1371,7 @@ function fatti(){if(!IO)return[];const out=[],mie=new Set(),dis=new Set(),gi=g=>
  for(const[k,s]of Object.entries(SPE))if(s&&s.autore!==IO){const q=CASSA.quote(s)[IO];if(!(q>0)&&s.paga!==IO)continue;const v=x=>s.valuta==='EUR'?eur(x):yen(x);
   out.push({k:`s:${k}:${s.importo}:${s.valuta}:${q||0}`,cat:'spese',t:s.t,chi:s.autore,txt:`${s.autore} ha ${s.modo==='rimborso'?'registrato un rimborso':'aggiunto «'+s.titolo+'»'}`,sub:q>0?`La tua parte: ${v(q)}`:`Pagato da te: ${v(s.importo)}`,go:'spese'})}
  for(const[k,d]of Object.entries(DIA))if(d&&d.autore!==IO){const i=gi(d.data);out.push({k:'d:'+k,cat:'diario',t:d.t,chi:d.autore,txt:`${d.autore} ha scritto nel diario`,sub:String(d.testo||'').slice(0,100),go:i>=0?'g'+(i+1):'home'})}
+ for(const[k,d]of Object.entries(DOCD))if(d&&d.autore!==IO&&(!d.per||d.per[IO]))out.push({k:'doc:'+k,cat:'documenti',t:d.t,chi:d.autore,txt:`${d.autore} ha aggiunto «${d.titolo}»`,sub:d.data?corto(d.data):'Nei documenti',go:'documenti'});
  return out}
 function vuole(f,P=npref()){return f.cat==='commenti'?P.commenti==='tutti'||(P.commenti==='miei'&&f.mio):f.cat==='promemoria'?true:!!P[f.cat]}
 const notte=()=>{const h=new Date().getHours();return h>=23||h<8};
@@ -1236,7 +1408,7 @@ function promemoria(){const P=npref(),now=Date.now(),out=[];if(!V)return out;
 let PRT=0;function pianificaPromemoria(){clearTimeout(PRT);const L=promemoria(),a=ANDR();
  if(a){try{a.programma(JSON.stringify(L.slice(0,60)))}catch(e){}return}
  const x=L[0];if(!x||x.t-Date.now()>6*36e5)return;PRT=setTimeout(()=>{sistema(x.titolo,x.testo,x.go,x.id);if(!document.hidden)toast(x.titolo);pianificaPromemoria()},Math.max(0,x.t-Date.now()))}
-function sincroAndroid(){const a=ANDR();if(!a||!IO)return;try{a.config(JSON.stringify({nome:IO,key:KEY,apiKey:FCFG.apiKey,db:FCFG.databaseURL,pref:npref()}))}catch(e){}pianificaPromemoria()}
+function sincroAndroid(){const a=ANDR();if(!a||!IO)return;try{a.config(JSON.stringify({nome:IO,key:KEY,apiKey:FCFG.apiKey,db:FCFG.databaseURL,pref:npref(),altri:GRU?[{ramo:GRU.ramo,nodo:'documenti',titolo:'{autore} ha aggiunto «{titolo}»',testo:'Nei documenti del gruppo',go:'documenti',pref:'documenti'}]:[]}))}catch(e){}pianificaPromemoria()}
 /* centro notifiche e impostazioni */
 function apriNotifiche(refresh,tab){const s=$('#sheet'),box=s.querySelector('.sheet'),cur=box.querySelector('.nsheet');if(refresh&&!cur)return;
  tab=tab||(cur&&cur.dataset.tab)||'att';CMID=null;s.classList.add('on');const N=store.get('bij:notif',{feed:[],letto:0}),P=npref(),st=sisStato();
@@ -1254,7 +1426,7 @@ function apriNotifiche(refresh,tab){const s=$('#sheet'),box=s.querySelector('.sh
   <div class="acts">${nonLette()?`<button class="btn" data-nletto>Segna tutte come lette</button>`:''}<button class="btn" data-chiudi>Chiudi</button></div>`:
  `<div class="nstato"><b>Sul telefono</b><small>${esc(stato)}</small>${st!=='granted'&&st!=='denied'&&st!=='nd'?`<button class="btn pri sm" data-nattiva>Attiva le notifiche</button>`:''}${st==='granted'?`<button class="btn sm" data-nprova>Manda una prova</button>`:''}</div>
   <h3 class="isec">Attività del gruppo</h3><div class="nset">${sw('proposte','Nuove proposte')}${sel('commenti','Commenti',[['tutti','Tutti'],['miei','Solo dove ci sei tu'],['no','Nessuno']],'«Dove ci sei tu»: sulle tue proposte e nelle discussioni in cui hai scritto')}
-  ${sw('voti','Mi piace alle tue proposte')}${sw('programma','Cambi al programma','Proposte messe nel programma, tappe spostate o tolte')}${sw('spese','Spese che ti riguardano','Quando qualcuno aggiunge una spesa con la tua parte')}${sw('diario','Nuove pagine del diario')}</div>
+  ${sw('voti','Mi piace alle tue proposte')}${sw('programma','Cambi al programma','Proposte messe nel programma, tappe spostate o tolte')}${sw('spese','Spese che ti riguardano','Quando qualcuno aggiunge una spesa con la tua parte')}${sw('diario','Nuove pagine del diario')}${sw('documenti','Nuovi documenti','Biglietti e conferme tuoi o di tutti')}</div>
   <h3 class="isec">Promemoria del programma</h3><div class="nset">${sel('promemoria','Prima di ogni tappa',[[0,'Mai'],[10,'10 minuti prima'],[15,'15 minuti prima'],[30,'30 minuti prima'],[60,'Un\'ora prima']])}${sw('mattino','Riepilogo della giornata','Alle 8 del mattino, ora locale')}</div>
   <h3 class="isec">Silenzio</h3><div class="nset">${sw('silenzio','Di notte, dalle 23 alle 8','Le novità del gruppo restano qui senza suonare; i promemoria arrivano comunque')}</div>
   <p class="muted nnota">${ANDR()?'Le impostazioni valgono per questo telefono.':'Le impostazioni valgono per questo browser. Con l\'app Android gli avvisi arrivano anche ad app chiusa.'}</p>

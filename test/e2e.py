@@ -9,7 +9,7 @@ async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     try:
         async with async_playwright() as p:
-            b = await p.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
+            b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
             ctx = await b.new_context(viewport={'width': 390, 'height': 844})
             await ctx.add_init_script("localStorage.setItem('bij:nome','\"Angelo\"');localStorage.setItem('bij:stile','\"esri\"');localStorage.setItem('bij:ora','2026-12-29 14:00')")
             pg = await ctx.new_page(); err = []
@@ -41,6 +41,34 @@ async def main():
             ck(await pg.locator('.ptabs [role=tab]').count() == 4, 'Pianifica con 4 schede')
             await pg.goto(U + '#mappa'); await pg.wait_for_timeout(2500)
             ck(await pg.evaluate("!!document.querySelector('#dsel')&&T.map&&!!T.map.getLayer('rotta')"), 'mappa con selettore giorni e percorso')
+            # documenti: codice finto, database finto in memoria, file cifrati davvero
+            cod = 'ABCDEFGHJKMN'
+            QR = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+            fissi = [dict(id=f'x{i}', tipo='treno', data='2027-01-03', titolo='Shinkansen Tokyo → Kyoto', treno='Hikari 637', da='Tokyo', a='Kyoto', daJa='東京', aJa='京都', parte='09:36', arriva='12:12', carrozza='14', posto=f'16-{c}', prenotazione='1', codice='AA', qr=QR, orig=QR, chi=n) for i, (c, n) in enumerate([('B', 'Angelo'), ('C', 'Luigi')])]
+            import base64, json
+            b64 = await pg.evaluate("async([c,o])=>{const k=await CIFRA.deriva(c);return CIFRA.cifraJ(k.chiave,o)}", [cod, fissi])
+            await ctx.route('**/data/documenti.bin', lambda r: r.fulfill(body=base64.b64decode(b64), content_type='application/octet-stream'))
+            await pg.goto(U + '?d#documenti'); await pg.wait_for_timeout(700)
+            await pg.fill('[name=codice]', 'ABCD-EFGH-JKMX'); await pg.click('[data-gform] button'); await pg.wait_for_timeout(2500)
+            ck(await pg.locator('.kippu').count() == 0 and await pg.locator('[data-gform]').count() == 1, 'codice sbagliato: documenti chiusi')
+            await pg.goto(U + '?e#gruppo=' + cod); await pg.wait_for_selector('.kippu', timeout=15000)
+            ck('16-B' in await pg.inner_text('.kippu') and '16-C' not in await pg.inner_text('.kippu'), 'link del gruppo: vedo il mio biglietto')
+            await pg.click('.kippu [data-doc]'); await pg.wait_for_timeout(300)
+            ck(await pg.locator('#bigl.on .bqr img').count() == 1, 'biglietto a schermo pieno'); await pg.go_back(); await pg.wait_for_timeout(300)
+            ck(await pg.locator('#bigl.on').count() == 0, 'indietro chiude il biglietto')
+            await pg.evaluate('''()=>{const S={},A=[],get=p=>p.split('/').reduce((o,k)=>o==null?o:o[k],S),put=(p,v)=>{const K=p.split('/'),u=K.pop();let o=S;for(const k of K)o=o[k]=o[k]||{};if(v===null)delete o[u];else o[u]=v;A.forEach(([q,f])=>f({val:()=>JSON.parse(JSON.stringify(get(q)??null))}))};let n=0;window.S=S;
+              T.setFB({uid:'u1',db:1,ref:p=>'k/'+p,Db:{ref:(d,p)=>p,push:p=>{const key='id'+(++n);return Object.assign(new String(p+'/'+key),{key})},set:async(p,v)=>put(String(p),v),update:async(p,o)=>{for(const k in o)put(p+'/'+k,o[k])},get:async p=>({val:()=>get(p)??null}),onValue:(p,f)=>{A.push([p,f]);f({val:()=>get(p)??null})}}})}''')
+            pdf = open(os.path.join(os.path.dirname(__file__), 'prova.pdf'), 'rb').read()
+            await pg.click('[data-docnuovo]'); await pg.set_input_files('[data-docform] [name=file]', {'name': 'carta-imbarco.pdf', 'mimeType': 'application/pdf', 'buffer': pdf})
+            await pg.fill('[data-docform] [name=nota]', 'PNR SEGRETO'); await pg.click('[data-docform] [type=submit]'); await pg.wait_for_selector('.driga', timeout=8000)
+            dump = await pg.evaluate('JSON.stringify(S)')
+            ck('SEGRETO' not in dump and 'JVBER' not in dump and '"parti":1' in dump, 'nel database il file e le note sono cifrati')
+            await pg.click('.driga[data-doc]'); await pg.wait_for_selector('.bfile canvas', timeout=15000)
+            ck('PNR SEGRETO' in await pg.inner_text('#bigl'), 'documento riaperto: PDF e note in chiaro'); await pg.click('[data-bchiudi]')
+            await pg.click('#piu'); await pg.click('[data-richiesta]'); await pg.fill('[data-ricform] textarea', 'Mappa più grande'); await pg.click('[data-ricform] [type=submit]'); await pg.wait_for_timeout(300)
+            ck('Mappa più grande' in await pg.evaluate('JSON.stringify(S)'), 'richiesta per l\'app inviata')
+            await pg.click('#piu'); await pg.click('[data-tappa]'); await pg.fill('#pform [name=ora]', '18:30'); await pg.fill('#pform [name=titolo]', 'Sauna'); await pg.click('#pform [type=submit]'); await pg.wait_for_timeout(400)
+            ck('"ok":true' in await pg.evaluate("JSON.stringify(S.k.proposte)"), 'tappa aggiunta subito al programma')
             ck(not err, 'nessun errore alla fine ' + '; '.join(err[:3]))
             await b.close()
     finally:

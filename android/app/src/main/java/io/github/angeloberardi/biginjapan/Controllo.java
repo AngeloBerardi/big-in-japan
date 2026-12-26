@@ -190,6 +190,22 @@ public class Controllo extends JobService {
                 max = Math.max(max, t);
             }
         }
+        // rami aggiunti dal sito senza toccare l'app: [{ramo, nodo, titolo, testo, go, pref}], con {autore} e {titolo} da riempire
+        org.json.JSONArray altri = cfg.optJSONArray("altri");
+        for (int j = 0; altri != null && j < altri.length(); j++) {
+            JSONObject a = altri.optJSONObject(j);
+            if (a == null || !pref.optBoolean(a.optString("pref", "-"), true)) continue;
+            JSONObject ramo = leggi(db + "/viaggi/" + a.optString("ramo", key) + "/", a.optString("nodo"), tok);
+            for (String k : chiavi(ramo)) {
+                JSONObject x = ramo.optJSONObject(k);
+                if (x == null) continue;
+                long t = x.optLong("t");
+                JSONObject per = x.optJSONObject("per");
+                max = Math.max(max, t);
+                if (t <= da || io.equals(x.optString("autore")) || (per != null && per.length() > 0 && !per.has(io))) continue;
+                nuovi.add(new String[]{riempi(a.optString("titolo"), x), riempi(a.optString("testo"), x), a.optString("go", "home"), "" + t});
+            }
+        }
         p.edit().putLong("controllo", Math.max(max, da)).apply();
         if (zitto || nuovi.isEmpty()) return;
         if (nuovi.size() > 3) {
@@ -198,6 +214,8 @@ public class Controllo extends JobService {
             Notifiche.mostra(c, Notifiche.ATTIVITA, 77, nuovi.size() + " novità nel viaggio", sb.toString(), "home");
         } else for (String[] n : nuovi) Notifiche.mostra(c, Notifiche.ATTIVITA, (n[2] + n[3]).hashCode(), n[0], n[1], n[2]);
     }
+
+    private static String riempi(String s, JSONObject x) { return s.replace("{autore}", x.optString("autore")).replace("{titolo}", x.optString("titolo", x.optString("testo"))); }
 
     private static String trovaGiorno(JSONObject prop, String id) {
         for (String g : chiavi(prop)) { JSONObject o = prop.optJSONObject(g); if (o != null && o.has(id)) return g; }

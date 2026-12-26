@@ -1,6 +1,6 @@
 {
  "esempio": false,
- "aggiornato": "2026-11-23",
+ "aggiornato": "2026-12-26",
  "viaggio": {
   "id": "big-in-japan-2026",
   "titolo": "Big in Japan",
@@ -482,8 +482,8 @@
    "riassunto": "Shinkansen con il Fuji dal finestrino, hotel davanti alla stazione e il pomeriggio a Higashiyama: Kiyomizu-dera, le vie lastricate e Gion la sera.",
    "pernotto": "Hotel New Hankyu Kyoto (3 – 4 gen)",
    "avvisi": [
-    "Notte: Roma-Frosinone alle 2:00 da Sports Bar Fiori a Shinjuku, poi qualche ora di sonno prima del check-out.",
-    "Shinkansen già pagati: 6 biglietti con posto al finestrino lato Fuji. Il 3 gennaio è il giorno di punta del rientro dalle feste: arrivare in stazione con anticipo."
+    "Notte: Roma-Frosinone alle 2:00 da Sports Bar Fiori a Shinjuku, poi check-out alle 8:15. Restano circa tre ore di sonno.",
+    "Il treno parte alle 9:36 dalla stazione di Tokyo, non da Shinjuku. È il giorno di punta del rientro dalle feste: arrivare in stazione per le 9:05."
    ],
    "eventi": [
     {
@@ -500,14 +500,14 @@
      "sito": "https://www.timeout.com/tokyo/bars-and-pubs/fiori"
     },
     {
-     "ora": "09:30",
+     "ora": "08:15",
      "tipo": "hotel",
      "fonte": "prenotato",
      "titolo": "Check-out Shinjuku Washington Hotel Annex",
      "luogo": "Shinjuku Washington Hotel Annex",
      "lat": 35.6862861,
      "lng": 139.6935903,
-     "note": "Entro le 11:00.",
+     "note": "Uscire entro le 8:30: a piedi fino a Shinjuku, linea Chuo Rapid fino a Tokyo (circa 15 minuti) e il tempo di trovare il binario con le valigie.",
      "wiki": "Nishi-Shinjuku",
      "ja": {
       "nome": "新宿ワシントンホテル ANNEX（別館）",
@@ -515,21 +515,21 @@
      }
     },
     {
-     "ora": "10:30",
-     "fine": "12:45",
+     "ora": "09:36",
+     "fine": "12:12",
      "tipo": "treno",
      "fonte": "prenotato",
      "titolo": "Shinkansen Tokyo → Kyoto",
      "luogo": "Stazione di Tokyo",
      "lat": 35.6812996,
      "lng": 139.7670658,
-     "note": "6 biglietti Japan Experience, classe ordinaria, finestrino lato Fuji (sedili E). Circa 2 h 15 min. Orario del treno da confermare al ritiro dei biglietti.",
+     "note": "HIKARI 637. Il Fuji si vede dal lato dei posti E, dopo circa 45 minuti. Ognuno passa i tornelli con il proprio QR: biglietto e posto sono nei Documenti.",
      "wiki": "Tōkaidō Shinkansen",
      "costo": 564,
      "valuta": "EUR"
     },
     {
-     "ora": "13:00",
+     "ora": "12:30",
      "tipo": "hotel",
      "fonte": "prenotato",
      "titolo": "Hotel New Hankyu Kyoto",
@@ -915,14 +915,14 @@
    "pernotto": "the square hotel GINZA (8 – 9 gen)",
    "eventi": [
     {
-     "ora": "10:00",
+     "ora": "09:30",
      "tipo": "hotel",
      "fonte": "prenotato",
      "titolo": "Check-out Hotel Mystays Kyoto Shijo",
      "luogo": "Hotel Mystays Kyoto Shijo",
      "lat": 35.00382,
      "lng": 135.75452,
-     "note": "Entro le 11:00.",
+     "note": "Uscire entro le 9:45: metro Karasuma da Shijo a Kyoto, 4 minuti.",
      "wiki": "Shijō Street",
      "ja": {
       "nome": "ホテルマイステイズ京都四条",
@@ -930,21 +930,21 @@
      }
     },
     {
-     "ora": "11:00",
-     "fine": "13:15",
+     "ora": "10:33",
+     "fine": "13:12",
      "tipo": "treno",
      "fonte": "prenotato",
      "titolo": "Shinkansen Kyoto → Tokyo",
      "luogo": "Stazione di Kyoto",
      "lat": 34.9858,
      "lng": 135.7588,
-     "note": "6 biglietti Japan Experience, classe ordinaria, finestrino lato Fuji (sedili A). Orario del treno da confermare al ritiro dei biglietti.",
+     "note": "HIKARI 646. Anche al ritorno il Fuji è dal lato dei posti E. Ognuno passa i tornelli con il proprio QR: biglietto e posto sono nei Documenti.",
      "wiki": "Tōkaidō Shinkansen",
      "costo": 546,
      "valuta": "EUR"
     },
     {
-     "ora": "14:00",
+     "ora": "13:45",
      "tipo": "hotel",
      "fonte": "prenotato",
      "titolo": "the square hotel GINZA",
@@ -1053,7 +1053,7 @@
   "Check-in online ITA Airways 24 ore prima del volo",
   "Registrarsi su Visit Japan Web per il QR di immigrazione e dogana",
   "Prenotare la navetta del ryokan per il 4 (dalla stazione di Kameoka) e il 5 gennaio (verso la stazione): +81 771 22 0394",
-  "Controllare come si ritirano o attivano i biglietti dello shinkansen di Japan Experience",
+  "Biglietti dello shinkansen: controllare di vedere il proprio QR nei Documenti dell'app",
   "eSIM o pocket wifi",
   "Suica nel portafoglio del telefono",
   "Assicurazione sanitaria di viaggio: in Giappone le cure per i turisti si pagano",
