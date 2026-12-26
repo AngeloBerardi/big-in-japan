@@ -621,11 +621,11 @@ const mio=d=>!d.per.length||!IO||d.per.includes(IO);
 const EVTIPO={treno:['treno'],volo:['volo'],hotel:['hotel'],bus:['treno'],evento:['biglietto'],attivita:['biglietto'],visita:['biglietto']};
 /* il documento giusto per una tappa: stesso giorno e stesso tipo, prima il mio */
 function docTappa(e){if(!GRU||e.prop)return null;const g=V.giorni[e.orig??e.d],T=EVTIPO[e.tipo]||[],L=docs().filter(d=>d.data===g.data&&T.includes(d.tipo)&&(!d.parte||d.parte===e.ora||d.parte===(e.mod?null:e.ora))&&mio(d));return L[0]||null}
-async function sblocca(codice){if(SBL)return;const c=CIFRA.norma(codice);if(c.length!==12){toast('Il codice ha 12 caratteri');return}
+async function sblocca(codice){if(SBL)return;const c=CIFRA.norma((String(codice).match(/gruppo[=/]([A-Za-z0-9-]+)/)||[0,codice])[1]);if(c.length!==12){toast('Incolla il link intero ricevuto nel gruppo');return}
  if(!crypto.subtle){toast('Aprite il sito da https per usare i documenti');return}
  SBL=true;aggiorna();try{const k=await CIFRA.deriva(c),r=await fetch('data/documenti.bin');if(!r.ok)throw{rete:1};
-  let L;try{L=await CIFRA.decifraJ(k.chiave,new Uint8Array(await r.arrayBuffer()))}catch(e){SBL=false;aggiorna();toast('Codice non valido: controllate le lettere');return}
-  GRU={...k,codice:c};store.set('bij:gruppo',GRU);DOCF=L;collegaGruppo();sincroAndroid();toast('Documenti sbloccati su questo telefono')}catch(e){toast('Serve la rete per sbloccare la prima volta')}
+  let L;try{L=await CIFRA.decifraJ(k.chiave,new Uint8Array(await r.arrayBuffer()))}catch(e){SBL=false;aggiorna();toast('Link non valido: fattelo rimandare');return}
+  GRU={...k,codice:c};store.set('bij:gruppo',GRU);DOCF=L;collegaGruppo();sincroAndroid();toast('Fatto: i biglietti sono su questo telefono')}catch(e){toast('Serve la rete per sbloccare la prima volta')}
  SBL=false;renderView();if(!IO)accesso()}
 async function caricaFissi(){if(!GRU)return;try{const r=await fetch('data/documenti.bin');DOCF=await CIFRA.decifraJ(GRU.chiave,new Uint8Array(await r.arrayBuffer()));aggiorna()}catch(e){}
  try{QUI=new Set(await CIFRA.chiavi())}catch(e){}}
@@ -650,15 +650,17 @@ function cartaTreno(L,tutti){const d=L.find(x=>x.per.includes(IO))||L[0];
  ${tutti?`<div class="kper">${L.map(x=>`<button data-doc="${esc(x.id)}">${avatar(x.per[0],24)}<span>${esc(x.per[0])}</span><b>${esc(x.posto)}</b></button>`).join('')}</div>`:''}</div>`}
 const rigaDoc=d=>`<button class="driga" data-doc="${esc(d.id)}"><span class="dic">${ico(DTIPI[d.tipo]?.[1]||'foglio',20)}</span><span class="dtx"><b>${esc(d.titolo)}</b><small>${[d.data?corto(d.data):'',(DTIPI[d.tipo]||DTIPI.altro)[0],d.parti>0&&!QUI.has(d.id)?'da scaricare':''].filter(Boolean).map(esc).join(', ')}</small></span>${chiSono(d)}</button>`;
 function elencoDoc(L,tutti){const T={},out=[];L.forEach(d=>{if(d.fisso){const k=d.data+d.treno;if(!T[k]){T[k]=[];out.push(['t',T[k]])}T[k].push(d)}else out.push(['d',d])});return out.map(([t,x])=>t==='t'?cartaTreno(x,tutti):rigaDoc(x)).join('')}
-function boxCodice(){return`<form class="box gform" data-gform><h3>Codice del gruppo</h3><p>I biglietti sono protetti. Il codice si scrive una volta sola, poi restano su questo telefono anche senza rete.</p><input name="codice" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="ABCD-EFGH-JKLM" aria-label="Codice del gruppo" required><button class="btn pri big" type="submit" ${SBL?'disabled':''}>${SBL?'Controllo il codice…':'Sblocca i documenti'}</button></form>`}
-function vDocumenti(){const testa='<h1 class="disp" style="font-size:30px;margin:4px 0 12px">Documenti</h1>';if(!GRU)return`<div class="pad">${testa}${boxCodice()}</div>`;
- const tutti=!IO||store.get('bij:dtutti',false),oggi=adesso(fusoOra()).data,L=docs().filter(d=>tutti||mio(d)),att=L.filter(d=>!d.data||d.data>=oggi),pas=L.filter(d=>d.data&&d.data<oggi),and=/Android/i.test(navigator.userAgent)&&!INAPP;
- return`<div class="pad">${testa}${and?`<div class="box"><h3>Hai l'app Android?</h3><p>Passa il codice all'app con un tocco: i biglietti si aprono anche lì.</p><a class="btn pri" href="biginjapan://gruppo/${esc(GRU.codice)}">Apri nell'app</a></div>`:''}
+function boxCodice(){return SBL?'<div class="box"><h3>Apro i biglietti…</h3><p>Ci vuole un paio di secondi.</p></div>':`<div class="box gform"><h3>Tocca il link del gruppo</h3><p>I biglietti si aprono da soli toccando il link che vi siete mandati in chat. Si fa una volta sola, poi restano su questo telefono anche senza rete.</p><details><summary>Il link non si apre?</summary><form data-gform><input name="codice" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200" placeholder="Incolla qui il link" aria-label="Link del gruppo" required><button class="btn pri big" type="submit">Apri i biglietti</button></form></details></div>`}
+/* arrivati dal link con il browser di un telefono Android: un solo tasto, che porta nell'app */
+let DALINK=false;const vEntra=()=>`<div class="pad entra"><h1 class="disp">I tuoi biglietti</h1><p>Aprili nell'app: restano sul telefono anche senza rete.</p><a class="btn pri big" href="biginjapan://gruppo/${esc(GRU.codice)}">Apri nell'app</a><a class="btn big" href="${APK}">Non ho ancora l'app: scaricala</a><p class="muted">Dopo averla installata, torna qui e tocca «Apri nell'app».</p><button class="btn" data-resta>Continua nel browser</button></div>`;
+function vDocumenti(){const testa='<h1 class="disp" style="font-size:30px;margin:4px 0 12px">Documenti</h1>';if(!GRU)return`<div class="pad">${testa}${boxCodice()}</div>`;if(DALINK)return vEntra();
+ const tutti=!IO||store.get('bij:dtutti',false),oggi=adesso(fusoOra()).data,L=docs().filter(d=>tutti||mio(d)),att=L.filter(d=>!d.data||d.data>=oggi),pas=L.filter(d=>d.data&&d.data<oggi);
+ return`<div class="pad">${testa}
  <div class="ptabs" role="tablist"><button role="tab" aria-selected="${!tutti}" data-dtutti="0">I miei</button><button role="tab" aria-selected="${tutti}" data-dtutti="1">Di tutti</button></div>
  <button class="btn pri big" data-docnuovo>${ico('piu')} Aggiungi un documento</button>
  ${att.length?elencoDoc(att,tutti):'<p class="muted">Qui compaiono carte d\'imbarco, conferme e biglietti. Aggiungi il primo.</p>'}
  ${pas.length?`<details class="tolte"><summary>Già usati (${pas.length})</summary>${elencoDoc(pas,tutti)}</details>`:''}
- <div class="box" style="margin-top:24px"><h3>Fai entrare gli altri</h3><p>Manda il link agli altri cinque: sblocca i documenti sul loro telefono. Chi ha il codice vede tutti i biglietti, quindi solo a voi sei.</p><div class="codg">${esc(CIFRA.bello(GRU.codice))}</div><button class="btn pri" data-invita>${ico('condividi')} Condividi il link</button></div></div>`}
+ <div class="box" style="margin-top:24px"><h3>Fai entrare gli altri</h3><p>Manda il link nella chat del gruppo: basta toccarlo e i biglietti si aprono. Chi ha il link li vede tutti, quindi solo a voi sei.</p><button class="btn pri" data-invita>${ico('condividi')} Condividi il link</button></div></div>`}
 
 /* schermo pieno: biglietto con QR oppure file */
 const ovB=()=>$('#bigl');let BIGL=null,WL=null;
@@ -694,7 +696,7 @@ async function scambia(a,b){if(a===b)return;const A=docs().find(x=>x.id===a),B=d
  try{await FB.Db.update(FB.ref('spunte'),{['doc-'+a]:u(B.per[0]),['doc-'+b]:u(A.per[0])});toast(`Posto ${A.posto} a ${B.per[0]}, ${B.posto} a ${A.per[0]}`)}catch(e){toast('Non salvato: riprova con la rete')}}
 
 /* aggiungere un documento */
-function formDoc(F){if(!GRU){location.hash='#documenti';toast('Prima serve il codice del gruppo');return}if(!IO){accesso();return}DFILE=F||[];CMID=null;const s=$('#sheet'),oggi=adesso(fusoOra()).data;s.classList.add('on');
+function formDoc(F){if(!GRU){location.hash='#documenti';toast('Prima tocca il link del gruppo');return}if(!IO){accesso();return}DFILE=F||[];CMID=null;const s=$('#sheet'),oggi=adesso(fusoOra()).data;s.classList.add('on');
  s.querySelector('.sheet').innerHTML=`<form data-docform data-f2><h2>Aggiungi un documento</h2><p class="lead">Carta d'imbarco, biglietto o conferma. Lo vede tutto il gruppo, cifrato.</p>
  <label class="dfile"><input type="file" name="file" multiple accept="image/*,application/pdf">${ico('foglio',22)}<span class="dfn">Scegli un file o scatta una foto</span></label>
  <label>Cosa<input name="titolo" maxlength="120" required placeholder="es. Carta d'imbarco AZ 0792"></label>
@@ -727,7 +729,7 @@ function menuPiu(){if(!IO){accesso();return}const s=$('#sheet'),g=filter!=null?V
  const v=(a,i,t,p)=>`<button class="pvoce" ${a}><span class="dic">${ico(i,22)}</span><span><b>${t}</b><small>${p}</small></span></button>`;
  s.querySelector('.sheet').innerHTML=`<h2>Aggiungi</h2><div class="pmenu">${v('data-docnuovo','biglietto','Documento','Carta d\'imbarco, biglietto, conferma')}${v(`data-tappa="${g}"`,'calendario','Tappa','Già decisa: entra subito nel programma')}${v(`data-nuova="${g}|"`,'su','Proposta','Da votare con gli altri')}${v('data-spesa="nuova"','borsa','Spesa','Pagata da uno per il gruppo')}${v(`data-vaidiario="${g}"`,'matita','Pagina di diario','Com\'è andata la giornata')}${v('data-richiesta','scintille','Modifica all\'app','Scrivi cosa cambieresti o cosa non va')}</div><button class="btn" data-chiudi>Annulla</button>`}
 /* richieste per l'app: Claude le legge ogni giorno, le risposte arrivano con data/risposte.json */
-function formRichiesta(){if(!GRU){location.hash='#documenti';toast('Prima serve il codice del gruppo');return}const s=$('#sheet');CMID=null;s.classList.add('on');s.querySelector('.sheet').innerHTML=`<form data-ricform data-f2><h2>Cosa cambieresti?</h2><p class="lead">Le richieste vengono lette una volta al giorno. Se si può fare, la modifica arriva a tutti da sola.</p><label>Richiesta<textarea name="testo" maxlength="1000" rows="4" required placeholder="es. vorrei vedere i konbini vicino all'hotel"></textarea></label><div class="acts"><button class="btn pri" type="submit">Invia</button><button class="btn" type="button" data-chiudi>Annulla</button></div></form>`;setTimeout(()=>s.querySelector('textarea').focus(),50)}
+function formRichiesta(){if(!GRU){location.hash='#documenti';toast('Prima tocca il link del gruppo');return}const s=$('#sheet');CMID=null;s.classList.add('on');s.querySelector('.sheet').innerHTML=`<form data-ricform data-f2><h2>Cosa cambieresti?</h2><p class="lead">Le richieste vengono lette una volta al giorno. Se si può fare, la modifica arriva a tutti da sola.</p><label>Richiesta<textarea name="testo" maxlength="1000" rows="4" required placeholder="es. vorrei vedere i konbini vicino all'hotel"></textarea></label><div class="acts"><button class="btn pri" type="submit">Invia</button><button class="btn" type="button" data-chiudi>Annulla</button></div></form>`;setTimeout(()=>s.querySelector('textarea').focus(),50)}
 const RST={fatta:'Fatta',lavoro:'In lavorazione',no:'Non si può',domanda:'Serve un chiarimento'};
 function boxRichieste(){const L=Object.entries(RIC).map(([k,v])=>({...v,k,r:RISP[k]})).sort((a,b)=>b.t-a.t);
  return`<h2 class="sec">Migliora l'app</h2><p class="muted" style="margin-top:-4px">Chiunque può chiedere una modifica. Quando è pronta arriva a tutti, senza reinstallare.</p>${L.length?`<ul class="lvlist">${L.slice(0,12).map(v=>`<li class="lv ric"><span>${avatar(v.autore,24)}</span><div><p>${esc(v.testo)}</p>${v.r?`<small><b>${esc(RST[v.r.stato]||'')}</b>${v.r.testo?'. '+esc(v.r.testo):''}</small>`:'<small>In attesa</small>'}</div></li>`).join('')}</ul>`:''}<button class="btn" data-richiesta>${ico('scintille')} Chiedi una modifica</button>`}
@@ -736,7 +738,7 @@ function boxRichieste(){const L=Object.entries(RIC).map(([k,v])=>({...v,k,r:RISP
 let AGG=null;const VERS=()=>{const a=ANDR();try{return a&&a.versione?a.versione():0}catch(e){return 0}};
 async function controllaApk(){if(!INAPP)return;if(!VERS()){AGG='vecchia';aggiorna();return}if(Date.now()-store.get('bij:apkt',0)<6*36e5&&!store.get('bij:apkn',0))return;
  try{const j=await(await fetch('https://api.github.com/repos/AngeloBerardi/big-in-japan/releases/tags/android')).json(),n=+((j.body||'').match(/versione:\s*(\d+)/i)||[])[1]||0;store.set('bij:apkt',Date.now());store.set('bij:apkn',n>VERS()?n:0);AGG=n>VERS()?'nuova':null;if(AGG)aggiorna()}catch(e){}}
-const boxAgg=()=>!AGG?'':`<div class="box agg"><h3>${AGG==='vecchia'?'Installa l\'ultima versione dell\'app':'Aggiornamento dell\'app'}</h3><p>${AGG==='vecchia'?'È l\'ultima da scaricare a mano, poi si aggiorna da sola. Scaricala, disinstalla questa e installa quella nuova: Android non le sovrappone. I dati del gruppo restano, servono solo il tuo nome e il codice.':'Basta un tocco. L\'app si chiude da sola: riaprila dopo qualche secondo.'}</p>${AGG==='vecchia'?`<a class="btn pri" href="${APK}">Scarica</a>`:'<button class="btn pri" data-aggapp>Aggiorna</button>'}</div>`;
+const boxAgg=()=>!AGG?'':`<div class="box agg"><h3>${AGG==='vecchia'?'Installa l\'ultima versione dell\'app':'Aggiornamento dell\'app'}</h3><p>${AGG==='vecchia'?'È l\'ultima da scaricare a mano, poi si aggiorna da sola. Scaricala, disinstalla questa e installa quella nuova: Android non le sovrappone. I dati del gruppo restano, poi basta ritoccare il link del gruppo.':'Basta un tocco. L\'app si chiude da sola: riaprila dopo qualche secondo.'}</p>${AGG==='vecchia'?`<a class="btn pri" href="${APK}">Scarica</a>`:'<button class="btn pri" data-aggapp>Aggiorna</button>'}</div>`;
 addEventListener('bij-aggiorna',e=>{toast(e.detail==='errore'?'Aggiornamento non riuscito: riprova con una rete migliore':'Pronto: conferma l\'installazione');const b=$('[data-aggapp]');if(b){b.disabled=false;b.textContent='Aggiorna'}});
 /* «Condividi» da un'altra app Android */
 function arrivati(){const a=ANDR();if(!a||!a.condivisi)return;let L=[];try{L=JSON.parse(a.condivisi()||'[]')}catch(e){}if(!L.length)return;
@@ -749,9 +751,10 @@ document.addEventListener('click',async e=>{const t=e.target,q=s=>t.closest(s);l
  if(q('[data-docnuovo]')){formDoc();return}
  if(x=q('[data-tappa]')){apriForm(x.dataset.tappa||null,null,null,true);return}
  if(x=q('[data-vaidiario]')){$('#sheet').classList.remove('on');const st=stato(),i=x.dataset.vaidiario?V.giorni.findIndex(g=>g.data===x.dataset.vaidiario):st.fase==='durante'?st.i:0;setTimeout(()=>{location.hash='#g'+(i+1);setTimeout(()=>{const f=$('[data-dform] textarea');if(f){f.scrollIntoView({block:'center'});f.focus()}},250)},60);return}
+ if(q('[data-resta]')){DALINK=false;renderView();return}
  if(q('[data-richiesta]')){formRichiesta();return}
  if(x=q('[data-dtutti]')){store.set('bij:dtutti',x.dataset.dtutti==='1');renderView();return}
- if(q('[data-invita]')){const m=`Big in Japan: i biglietti e i documenti del gruppo. Apri il link, oppure scrivi nell'app questo codice: ${CIFRA.bello(GRU.codice)}\n${LINKG(GRU.codice)}`,a=ANDR();if(a&&a.condividiTesto)a.condividiTesto(m);else if(navigator.share)navigator.share({text:m}).catch(()=>{});else navigator.clipboard.writeText(m).then(()=>toast('Link copiato'));return}
+ if(q('[data-invita]')){const m=`I nostri biglietti per il Giappone. Tocca il link e sei dentro:\n${LINKG(GRU.codice)}`,a=ANDR();if(a&&a.condividiTesto)a.condividiTesto(m);else if(navigator.share)navigator.share({text:m}).catch(()=>{});else navigator.clipboard.writeText(m).then(()=>toast('Link copiato'));return}
  if(q('[data-aggapp]')){const b=q('[data-aggapp]');b.disabled=true;b.textContent='Scarico…';try{ANDR().aggiornaApp(APK)}catch(e){}return}
  if(q('[data-bchiudi]')){ovB().classList.remove('on');chiudiB();return}
  if(BIGL&&q('#bigl')){const d=docs().find(y=>y.id===BIGL);if(!d)return;
@@ -768,7 +771,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.matches('[dat
 document.addEventListener('change',e=>{if(e.target.matches('[data-docform] [name=file]')){DFILE=[...e.target.files];nomiFile()}});
 
 /* ---------- viste ---------- */
-function prossimoDoc(st){if(st.fase!=='durante')return'';if(!GRU)return`<a class="driga" href="#documenti"><span class="dic">${ico('lucchetto',20)}</span><span class="dtx"><b>Biglietti dello shinkansen</b><small>Scrivi il codice del gruppo per vederli</small></span></a>`;
+function prossimoDoc(st){if(st.fase!=='durante')return'';if(!GRU)return`<a class="driga" href="#documenti"><span class="dic">${ico('lucchetto',20)}</span><span class="dtx"><b>Biglietti dello shinkansen</b><small>Tocca il link del gruppo per vederli</small></span></a>`;
  const oggi=V.giorni[st.i]?.data||'',L=docs().filter(d=>d.data>oggi&&mio(d)),d=L[0];return d?`<div class="sech"><h2 class="sec">Prossimo documento</h2><a href="#documenti">Tutti</a></div>${elencoDoc([d],false)}`:''}
 function vHome(){const v=V.viaggio,s=stato(),n=diff(v.inizio,v.fine)+1,tutte=V.giorni.flatMap(g=>propDi(g.data)),aperte=tutte.filter(p=>!p.ok);
  const FO=Object.fromEntries(FASCE.map((f,i)=>[f[0],i])),attive=aperte.slice().sort((a,b)=>b.nv-a.nv||a.ng-b.ng||a.d-b.d||(FO[a.fascia||fasciaDi(a.ora)]??0)-(FO[b.fascia||fasciaDi(b.ora)]??0)||a.t-b.t);
@@ -1242,7 +1245,7 @@ function statProp(p){const n=ncom(p.id),nv=reaz(p.id,p.voti).su.length,nw=nuovo(
 function aggiornaRbar(){document.querySelectorAll('[data-nv]').forEach(e=>{const p=PROP[e.dataset.nvl]?.[e.dataset.nv];if(p)e.innerHTML=statProp({...p,id:e.dataset.nv})});
 document.querySelectorAll('.rbar[data-rid]').forEach(b=>{const id=b.dataset.rid,leg=b.dataset.leg;let legacy=null;if(leg){const j=leg.indexOf('|');legacy=PROP[leg.slice(0,j)]?.[leg.slice(j+1)]?.voti||null}
  const t=document.createElement('div');t.innerHTML=rbar(id,legacy,leg||null);const n=t.firstElementChild;if(n&&n.outerHTML!==b.outerHTML)b.replaceWith(n)})}
-function route(){const mg=location.hash.match(/^#gruppo=([A-Za-z0-9-]+)/);if(mg){history.replaceState(history.state,'','#documenti');sblocca(mg[1])}daNotifica();const h=location.hash.slice(1)||'home';document.body.classList.toggle('mapmode',h==='mappa');
+function route(){const mg=location.hash.match(/^#gruppo=([A-Za-z0-9-]+)/);if(mg){history.replaceState(history.state,'','#documenti');DALINK=/Android/i.test(navigator.userAgent)&&!INAPP;if(GRU&&GRU.codice===CIFRA.norma(mg[1]))toast('I biglietti sono già su questo telefono');else sblocca(mg[1])}daNotifica();const h=location.hash.slice(1)||'home';document.body.classList.toggle('mapmode',h==='mappa');
  $$('.top a.tab').forEach(a=>a.toggleAttribute('aria-current',a.hash.slice(1)===(h.match(/^g\d+$/)?'home':h)));
  $$('#bnav a').forEach(a=>a.toggleAttribute('aria-current',a.hash.slice(1)===(h.match(/^g\d+$/)?'home':h)));
  if(h==='mappa'){chips();if(map){map.resize();disegna(!route.fit);route.fit=true}return}

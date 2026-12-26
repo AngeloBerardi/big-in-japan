@@ -23,7 +23,7 @@ L'app è solo un contenitore: ogni modifica al sito arriva a tutti alla prima ap
 
 Il repository è pubblico: biglietti, QR, codici di prenotazione e carte d'imbarco non vanno mai qui in chiaro, nemmeno nei commit o nei log delle Actions.
 
-- Dal codice del gruppo (12 caratteri, mai scritto qui) `cifra.js` ricava la chiave AES-GCM e il ramo segreto del database.
+- Si entra toccando il link del gruppo (`#gruppo=…`), che contiene il codice. Dal codice (12 caratteri, mai scritto qui) `cifra.js` ricava la chiave AES-GCM e il ramo segreto del database.
 - `data/documenti.bin`: biglietti fissi, cifrati con `tools/cifra-documenti.py`.
 - `viaggi/<ramo>/documenti` e `file`: documenti caricati dall'app, con file e note cifrati sul telefono.
 - `viaggi/<ramo>/richieste`: modifiche chieste dal gruppo. Le risposte stanno in `data/risposte.json`: `{"<id>": {"stato": "fatta|lavoro|no|domanda", "testo": "…"}}`.
