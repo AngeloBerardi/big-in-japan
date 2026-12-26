@@ -1,0 +1,21 @@
+// Prove del lettore di scontrini: node test/scontrini.test.js. I testi di letti.json vengono dal riconoscimento vero su immagini di prova.
+require('../scontrini.js');const S=globalThis.SCONTRINI,LETTI=require('./letti.json');let ok=0,no=0;
+const ck=(c,m)=>{c?ok++:no++;console.log((c?'ok   ':'FAIL ')+m)},cap=(t,v)=>S.capisci(t,{oggi:'2026-12-28',valuta:v});let r;
+for(const[t,v,x]of[['1.234,50','EUR',1234.5],['5,880','JPY',5880],['5.880','JPY',5880],['12.5','EUR',12.5],['1,234.00','USD',1234],['5880.00','JPY',5880],['0,5','EUR',.5],['12 000','JPY',12000]])ck(S.numero(t,v)===x,`numero ${t} ${v}`);
+r=cap(LETTI.banca);ck(r.totale===5880&&r.valuta==='JPY'&&r.euro===32.14&&r.data==='2026-12-28'&&r.titolo==='Uobei'&&r.cat==='cibo','dettaglio della banca: yen, euro addebitati, data, negozio');
+r=cap(LETTI.elenco);ck(r.tipo==='elenco'&&r.movimenti.length===4,'elenco della banca: quattro movimenti');
+ck(r.movimenti[0].titolo==='7-Eleven'&&r.movimenti[0].importo===770&&r.movimenti[0].euro===4.21&&r.movimenti[0].data==='2026-12-28','elenco: primo movimento di oggi');
+ck(r.movimenti[2].euro===45.1&&r.movimenti[2].data==='2026-12-27'&&r.movimenti[2].cat==='shopping','elenco: virgola persa nella lettura recuperata dagli yen');
+r=cap(LETTI.ramen);ck(r.tipo==='scontrino'&&r.totale===2320&&r.valuta==='JPY'&&r.data==='2026-12-28'&&r.cat==='cibo'&&r.voci.length===4,'scontrino giapponese in foto: totale, non i contanti');
+r=cap(LETTI.konbini);ck(r.totale===566&&r.titolo==='FamilyMart'&&r.data==='2026-12-27'&&r.voci.length===3,'konbini in foto: totale, non il credito rimasto');
+r=cap(LETTI.autogrill);ck(r.totale===11.8&&r.valuta==='EUR'&&r.data==='2026-12-26'&&r.titolo==='Autogrill'&&r.voci.length===3,'scontrino italiano in foto');
+r=cap('支払い完了\n1,200円\nスターバックス 渋谷店\n2026年12月28日 10:12');ck(r.totale===1200&&r.valuta==='JPY'&&r.titolo==='Starbucks','pagamento con telefono giapponese');
+r=cap('Pagamento\nSUSHI ZANMAI TSUKIJI\n-48,20 €\n27 dic 2026\nCarta di credito');ck(r.totale===48.2&&r.valuta==='EUR'&&r.titolo==='Sushi Zanmai Tsukiji'&&r.data==='2026-12-27'&&r.cat==='cibo','banca italiana, solo euro');
+r=cap('Uber\nTotal US$45.00\nDec 27, 2026');ck(r.totale===45&&r.valuta==='USD'&&r.cat==='trasporti','dollari');
+r=cap('Hai pagato\n¥12,500\na Karaoke Kan Shinjuku\nIeri, 23:40\nTasso di cambio €1 = ¥182,95');ck(r.totale===12500&&r.euro===68.32&&r.data==='2026-12-27'&&r.cat==='attivita','cambio della banca usato per gli euro');
+r=cap('お会計票\nテーブル 5\n焼き鳥盛合せ 2,400\n生ビール 6 3,480\n小計 5,880\n消費税(10%) 588\n合計 6,468');ck(r.totale===6468,'izakaya senza simbolo dello yen: totale con tassa');
+r=cap('ciao a tutti');ck(!r.totale,'testo senza importi: niente totale');
+ck(S.categoria('Ricarica Suica')==='trasporti'&&S.categoria('Cena a Pontocho')==='cibo'&&S.categoria('teamLab Planets')==='attivita'&&S.categoria('Regali da Donki')==='shopping'&&S.categoria('xyz')==='','categoria dal nome');
+const L=[{k:'a',titolo:'Ichiran',importo:5880,valuta:'JPY',data:'2026-12-28',modo:'uguale'}];
+ck(S.doppione({importo:5880,valuta:'JPY',data:'2026-12-27'},L)&&!S.doppione({importo:5880,valuta:'EUR',data:'2026-12-27'},L)&&!S.doppione({importo:5880,valuta:'JPY',data:'2026-12-24'},L)&&!S.doppione({k:'a',importo:5880,valuta:'JPY',data:'2026-12-28'},L),'doppione: stesso importo, valuta e giorno vicino');
+console.log(`${ok} ok, ${no} falliti`);process.exit(no?1:0);

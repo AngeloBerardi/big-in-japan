@@ -28,6 +28,13 @@ Il repository è pubblico: biglietti, QR, codici di prenotazione e carte d'imbar
 - `viaggi/<ramo>/documenti` e `file`: documenti caricati dall'app, con file e note cifrati sul telefono.
 - `viaggi/<ramo>/richieste`: modifiche chieste dal gruppo. Le risposte stanno in `data/risposte.json`: `{"<id>": {"stato": "fatta|lavoro|no|domanda", "testo": "…"}}`.
 
+## Spese
+
+- `spese.js`: conti puri. `scontrini.js`: dal testo di uno scontrino o di uno screenshot a importo, valuta, data, nome, voci o elenco di movimenti; la lettura usa tesseract.js in `vendor/ocr/` (inglese e giapponese), sul telefono e anche senza rete.
+- Nel database le spese restano in EUR o JPY. Un'altra valuta si salva convertita in euro, con l'originale in fondo alla nota: `testo§{"v":"USD","i":45,"c":1.085,"f":1}` (`f`: c'è la foto dello scontrino, cifrata in `file/sp-<id>` nel ramo segreto).
+- Le spese scritte senza rete restano in `bij:coda-spese` e partono da sole.
+- `vendor/` sta in una cache a parte (`bij-vendor-1`): se cambiate una libreria, cambiate quel nome.
+
 A ogni modifica del sito aumentate `V` in `sw.js` e lanciate `python test/e2e.py`.
 
 Design rifinito con il metodo [unslop](https://github.com/heydamir/unslop) di Damir Sokolovsky (CC BY 4.0).
