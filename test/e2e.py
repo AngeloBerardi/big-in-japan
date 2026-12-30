@@ -5,6 +5,39 @@ PORT = 8799
 OK = []; KO = []
 def ck(c, n): (OK if c else KO).append(n); print(('ok   ' if c else 'FAIL ') + n)
 PROP = "{'2026-12-29':{'AbCdEfGhIjKlMnOpQrSt12':{autore:'Daniele',uid:'x',t:Date.now(),titolo:'Discoteca ZeroTokyo',luogo:'Kabukicho, Shinjuku',nota:'consigliata',fascia:'sera',link:'https://www.instagram.com/reel/abc',lat:35.6955,lng:139.7005}}}"
+async def tema(b):
+    # tema scuro: scelta in Info, automatico nel browser (segue il telefono) e nell'app (a orario), mappa, biglietti sempre chiari
+    import json
+    from datetime import datetime
+    stile = lambda c: json.dumps({'version': 8, 'glyphs': 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', 'sources': {}, 'layers': [{'id': 'background', 'type': 'background', 'paint': {'background-color': c}}]})
+    U = f'http://localhost:{PORT}/index.html'
+    async def nuovo(app=False, ora='2026-12-29T14:00:00+09:00', rete=True, **k):
+        ctx = await b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='Asia/Tokyo', service_workers='block', **k)
+        await ctx.clock.install(time=datetime.fromisoformat(ora))
+        await ctx.add_init_script(("window.BIJAndroid={stato:()=>'default',versione:()=>99,condivisi:()=>'[]',ricordato:()=>'',config(){},programma(){},visto(){},ricorda(){}};" if app else '') + "localStorage.setItem('bij:nome','\"Angelo\"');localStorage.setItem('bij:senza','true')")
+        await ctx.route(lambda u: 'localhost' not in u, lambda r: r.abort())
+        async def ofm(r):
+            if '/dark' in r.request.url and not rete: await r.abort()
+            else: await r.fulfill(body=stile('#000' if '/dark' in r.request.url else '#fff'), content_type='application/json', headers={'Access-Control-Allow-Origin': '*'})
+        await ctx.route('https://tiles.openfreemap.org/styles/**', ofm)
+        pg = await ctx.new_page(); pg.err = []; pg.on('pageerror', lambda e: pg.err.append(str(e)))
+        await pg.goto(U + '#info'); await pg.wait_for_selector('.temi'); return ctx, pg
+    T_ = "document.documentElement.dataset.tema"; SF = "T.map?.getStyle()?.layers[0]?.paint['background-color']"
+    chiaro = "getComputedStyle(document.body).backgroundColor=='rgb(252, 251, 248)'"
+    ctx, pg = await nuovo(color_scheme='dark')
+    ck(await pg.evaluate(T_) == 'chiaro' and await pg.evaluate(chiaro), 'tema: resta chiaro finché non si sceglie')
+    await pg.wait_for_function("T.map&&!!T.map.getLayer('rotta')"); await pg.click('[data-tema-k=scuro]')
+    ck(await pg.evaluate(T_) == 'scuro' and not await pg.evaluate(chiaro) and await pg.get_attribute('[data-tema-k=scuro]', 'aria-pressed') == 'true', 'tema scuro: cambia subito')
+    await pg.wait_for_function(SF + "=='#171410'", timeout=8000); ck(True, 'tema scuro: la mappa passa a Notte')
+    await pg.reload(); await pg.wait_for_selector('.temi'); ck(await pg.evaluate(T_) == 'scuro', 'tema scuro: resta dopo la chiusura')
+    ck(await pg.evaluate("getComputedStyle(document.querySelector('#bigl')).getPropertyValue('--bg').trim()") == '#fcfbf8', 'tema scuro: i biglietti a schermo pieno restano chiari')
+    await pg.click('[data-tema-k=chiaro]'); await pg.wait_for_function(SF + "=='#fff'", timeout=8000); ck(await pg.evaluate(chiaro), 'tema: si torna al chiaro, mappa compresa')
+    await pg.click('[data-tema-k=auto]'); a = await pg.evaluate(T_); await pg.emulate_media(color_scheme='light'); await pg.wait_for_timeout(100)
+    ck(a == 'scuro' and await pg.evaluate(T_) == 'chiaro' and 'telefono' in await pg.inner_text('[data-tema-k=auto]') and not pg.err, 'automatico nel browser: segue il telefono ' + '; '.join(pg.err[:2])); await ctx.close()
+    ctx, pg = await nuovo(app=True, ora='2026-12-29T16:58:00+09:00', color_scheme='light'); await pg.click('[data-tema-k=auto]'); a = await pg.evaluate(T_)
+    await pg.clock.run_for(180000); ck(a == 'chiaro' and await pg.evaluate(T_) == 'scuro' and '17' in await pg.inner_text('[data-tema-k=auto]') and not pg.err, "automatico nell'app: scuro dalle 17 " + '; '.join(pg.err[:2])); await ctx.close()
+    ctx, pg = await nuovo(rete=False); await pg.evaluate("localStorage.setItem('bij:tema','\"scuro\"')"); await pg.reload(); await pg.wait_for_function("T.map&&T.map.getLayer('rotta')&&" + SF + "=='#fff'", timeout=8000)
+    ck(await pg.evaluate(T_) == 'scuro', 'mappa scura mai scaricata e niente rete: si apre quella chiara'); await ctx.close()
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     try:
@@ -109,6 +142,7 @@ async def main():
             ck(await pg.input_value('#sform [name=importo]') == '5.880' and await pg.input_value('#sform [name=euro]') == '32,14' and await pg.input_value('#sform [name=titolo]') == 'Uobei', 'screenshot della banca letto: yen, euro e nome')
             await pg.click('#sform [data-chiudi]'); await pg.click('[data-sptab=saldi]'); await pg.click('[data-salda]'); ck(await pg.locator('#sform.rimbo .srb:visible').count() == 1, 'saldare apre il rimborso già compilato'); await pg.click('#sform [data-chiudi]')
             ck(not err, 'nessun errore alla fine ' + '; '.join(err[:3]))
+            await tema(b)
             await b.close()
     finally:
         srv.terminate()

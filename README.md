@@ -38,6 +38,15 @@ Il repository deve restare pubblico: con il piano gratuito GitHub spegne Pages s
 
 Quello che va su `main` arriva da solo a tutti: l'app controlla all'apertura, quando torna in primo piano, quando torna la rete e ogni 30 minuti, poi si ricarica se nessuno sta scrivendo o mostrando un biglietto.
 
+## Tema chiaro e scuro
+
+Si sceglie in Info → Tema e resta sul telefono (`bij:tema`: `chiaro`, `scuro`, `auto`; di base chiaro). Le regole sono in cima a `index.html` (`TEMA`), i colori nelle variabili di `:root[data-tema=scuro]`.
+
+- L'automatico segue il telefono nel browser; nell'app va a orario (17–7), perché la WebView dichiara sempre il tema chiaro.
+- Testo su fondo pieno: `--on-ink` sopra `--ink`, bianco sopra `--ver-f`, `--ok-f`, `--no-f`. Mai `#fff` sopra `--ink`.
+- I biglietti (`#bigl`, `.kippu`) restano sempre chiari: il QR deve leggersi ai tornelli.
+- La mappa passa a «Notte»; la scelta fatta col tema scuro si ricorda a parte (`bij:stile-notte`).
+
 ## Spese
 
 - `spese.js`: conti puri. `scontrini.js`: dal testo di uno scontrino o di uno screenshot a importo, valuta, data, nome, voci o elenco di movimenti; la lettura usa tesseract.js in `vendor/ocr/` (inglese e giapponese), sul telefono e anche senza rete.
